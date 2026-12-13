@@ -1,0 +1,136 @@
+name: Build Test Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version (without leading v)"
+        required: false
+        default: "1.8.0-test"
+      run_tests:
+        description: "Run desktop tests before packaging"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Build EXE, MSI and portable
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up WiX Toolset 3
+        shell: pwsh
+        run: |
+          $url = "https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip"
+          Invoke-WebRequest -Uri $url -OutFile wix.zip
+          Expand-Archive wix.zip -DestinationPath "$env:RUNNER_TEMP\wix"
+          "$env:RUNNER_TEMP\wix" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Show native build tools
+        shell: pwsh
+        run: |
+          java -version
+          cmake --version
+          ninja --version
+          g++ --version
+          candle.exe -?
+        continue-on-error: true
+
+      - name: Write local.properties
+        shell: bash
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "DRIVE_CLIENT_ID=${{ secrets.DRIVE_CLIENT_ID }}" >> local.properties
+          echo "DRIVE_CLIENT_SECRET=${{ secrets.DRIVE_CLIENT_SECRET }}" >> local.properties
+
+      - name: Run desktop tests
+        if: ${{ inputs.run_tests }}
+        shell: pwsh
+        run: .\gradlew.bat :shared:jvmTest :desktopApp:test "-Pbitchord.version=${{ inputs.version }}"
+
+      - name: Build Windows packages
+        shell: pwsh
+        run: |
+          .\gradlew.bat `
+            :desktopApp:packageMsi `
+            :desktopApp:createDistributable `
+            "-Pbitchord.version=${{ inputs.version }}"
+
+      - name: Verify Automix native runtime and on-demand model packaging
+        shell: pwsh
+        run: ./desktopApp/packaging/tests/windows-automix-check.ps1
+
+      - name: Collect artifacts
+        shell: pwsh
+        run: |
+          $v = "${{ inputs.version }}"
+          New-Item -ItemType Directory -Force dist | Out-Null
+
+          $msi = Get-ChildItem "desktopApp/build/compose/binaries/main/msi/*.msi" | Select-Object -First 1
+
+          if (-not $msi) { throw "No MSI package found" }
+
+          Copy-Item $msi.FullName "dist/BitChord-$v-windows-x64.msi"
+          ./desktopApp/packaging/windows/create-setup.ps1 -Msi "dist/BitChord-$v-windows-x64.msi" -Output "dist/BitChord-$v-windows-x64-setup.exe"
+
+          $appRoot = (Resolve-Path "desktopApp/build/compose/binaries/main/app").Path
+          $portableRoot = Join-Path $appRoot "BitChord"
+          if (-not (Test-Path -LiteralPath (Join-Path $portableRoot "BitChord.exe"))) {
+            throw "Portable launcher is missing"
+          }
+          New-Item -ItemType File -Force (Join-Path $portableRoot ".bitchord-portable") | Out-Null
+          $zipPath = Join-Path (Resolve-Path "dist").Path "BitChord-$v-windows-x64-portable.zip"
+          Push-Location $appRoot
+          try {
+            & 7z a -tzip -mx=5 $zipPath "BitChord"
+            if ($LASTEXITCODE -ne 0) { throw "Portable ZIP creation failed" }
+          } finally { Pop-Location }
+          # Test the exact archive being published, not a synthetic ZIP.
+          ./desktopApp/packaging/tests/windows-portable-inplace-checks.ps1 -RealArchive $zipPath
+
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: BitChord-EXE-${{ inputs.version }}
+          path: dist/*-setup.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload MSI
+        uses: actions/upload-artifact@v4
+        with:
+          name: BitChord-MSI-${{ inputs.version }}
+          path: dist/*.msi
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: BitChord-Windows-Portable-${{ inputs.version }}
+          path: dist/*-portable.zip
+          if-no-files-found: error
+          retention-days: 14

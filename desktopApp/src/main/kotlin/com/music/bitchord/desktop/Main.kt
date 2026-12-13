@@ -1,0 +1,438 @@
+package com.music.bitchord.desktop
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import com.music.bitchord.ui.LocalLyricAnimationAllowed
+import com.music.bitchord.ui.ProvideDesktopPresentationLifecycle
+import com.music.bitchord.ui.player.PlayerPlatform
+import com.music.bitchord.data.DebugLog
+import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.lyrics.LyricsTranslation
+import com.music.bitchord.data.spotify.SpotifyLibrary
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.awt.ComposeWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import java.awt.Dimension
+import java.awt.EventQueue
+import java.awt.Frame
+import java.awt.event.HierarchyEvent
+import java.awt.event.HierarchyListener
+import kotlin.math.roundToInt
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.swing.Swing
+import org.jetbrains.compose.resources.painterResource
+
+fun main() {
+    DesktopStartupDiagnostics.processEntry()
+    val bootstrapStarted = System.nanoTime()
+    DesktopStartupDiagnostics.record(DesktopStartupDiagnostics.Milestone.BOOTSTRAP_START)
+    DesktopApplicationResources.installShutdownHook()
+    DesktopImageLoader.install()
+    // Read the per-install welcome marker before services initialize or write preferences.
+    val welcomeLaunch = DesktopWelcomeOnboarding.inspectStartup()
+    // Before any WebView exists, so sign-in and PoToken pages share the same cookie jar.
+    DesktopWebCookies.install()
+    // The player is the phone's, from the shared UI module; this is what it reads underneath.
+    PlayerPlatform.install(DesktopPlayerHost)
+    com.music.bitchord.ui.AppUi.install(DesktopAppUiHost)
+    // The data layer both apps share logs through here, and keeps translated
+    // lyrics beside the rest of the desktop's cache.
+    DebugLog.sink = DebugLog.Sink { level, tag, message, error ->
+        DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+    }
+    LyricsTranslation.cacheDir = DesktopMediaCache.directory.toFile()
+    // Spotify's account library shares the web-player token implementation used by Canvas.
+    SpotifyLibrary.auth = SpotifyLibrary.Auth {
+        DesktopSpotifyLibraryAuth.tokens()
+    }
+    // YouTube playback is the phone's StreamResolver over InnerTubeX, with BotGuard PoTokens
+    // minted in JavaFX's WebView where the phone uses Android's.
+    TrackLog.echo = { level, tag, message, error ->
+        DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+    }
+    val preferences = DesktopPersistence()
+    DesktopWindowVisibility.configureTray(
+        preferences.boolean("tray_icon", true),
+        preferences.boolean("close_to_tray", true),
+    )
+    // Unlike the main Window, this service survives tray/PiP transitions.
+    val playbackService = DesktopPlaybackService(preferences)
+    // Resolve System mode before Compose paints so the initial palette is correct.
+    DesktopTheme.initialize()
+    DesktopStartupDiagnostics.record(
+        DesktopStartupDiagnostics.Milestone.BOOTSTRAP_COMPLETE,
+        durationNanos = System.nanoTime() - bootstrapStarted,
+    )
+    try { desktopMain(welcomeLaunch, playbackService) } finally {
+        playbackService.close()
+        DesktopApplicationResources.close()
+    }
+}
+
+@OptIn(FlowPreview::class)
+private fun desktopMain(
+    welcomeLaunch: DesktopWelcomeOnboarding.Launch,
+    playbackService: DesktopPlaybackService,
+) = application {
+    val startup = remember { DesktopStartup() }
+    val x11WindowScale by rememberX11WindowScale()
+    if (DesktopScaleDiagnostics.enabled) {
+        LaunchedEffect(Unit) { withContext(Dispatchers.IO) { DesktopScaleDiagnostics.logEnvironment() } }
+    }
+    var backgroundReady by remember { mutableStateOf(false) }
+    DesktopStartupDiagnostics.once(DesktopStartupDiagnostics.Milestone.AWT_READY)
+    DisposableEffect(Unit) { onDispose { DesktopApplicationResources.close() } }
+    LaunchedEffect(startup) {
+        startup.awaitInteractive()
+        playbackService.startRestoring()
+        backgroundReady = true
+        withContext(Dispatchers.IO) {
+            runCatching { DesktopPresence.install(DesktopApplicationResources.owner) }
+                .onFailure { DesktopTrackLog.log("presence initialization failed: ${it.javaClass.simpleName}") }
+            DesktopAppleMusicCanvas.warmToken()
+            DesktopSpotifyLibraryAuth.warmTokens()
+        }
+    }
+    // Closing puts the window away rather than ending the process, while there is a tray icon to
+    // bring it back from — see [DesktopWindowVisibility].
+    val visible by DesktopWindowVisibility.visible.collectAsState()
+    val raiseRequest by DesktopWindowVisibility.raiseRequest.collectAsState()
+    // Hoisted so the player can fill the screen and system caption actions stay synchronized.
+    val placement by DesktopWindowMode.placement.collectAsState()
+    val fullScreen by DesktopWindowMode.fullScreen.collectAsState()
+    // Where and how large the window was left last time, recovered onto a monitor that exists
+    // now — see [DesktopMainWindowGeometry.restore].
+    val openingBounds = remember {
+        DesktopMainWindowGeometry.restore(
+            DesktopMainWindowSettings.bounds.value,
+            DesktopMainWindowGeometry.screens(),
+        )
+    }
+    val state = rememberWindowState(
+        position = WindowPosition.Absolute(openingBounds.x.dp, openingBounds.y.dp),
+        width = openingBounds.width.dp,
+        height = openingBounds.height.dp,
+    )
+    val pipHost = remember { DesktopPipHost() }
+    val appIcon by DesktopAppIconSettings.selected.collectAsState()
+    var mainWindow by remember { mutableStateOf<ComposeWindow?>(null) }
+    val closeWindow: () -> Unit = remember {
+        {
+            // AWT can resize an exclusive fullscreen window as part of dispose().
+            // Hide the peer before either disposing it or restoring it for the tray.
+            mainWindow?.isVisible = false
+            if (DesktopWindowVisibility.onCloseRequest()) exitApplication()
+        }
+    }
+    LaunchedEffect(visible, state.isMinimized) {
+        if (!visible || state.isMinimized) {
+            // The main Window remains composed while hidden, so trim inactive caches
+            // without waiting for native window destruction (which no longer happens).
+            DesktopMemoryOptimizer.onWindowHidden()
+        } else {
+            DesktopMemoryOptimizer.onWindowShown()
+        }
+    }
+    // Background transport services and PiP stay independent of main-window visibility.
+    if (backgroundReady) DesktopBackgroundPlaybackHost(playbackService, pipHost)
+    DesktopPipHostWindow(pipHost, x11WindowScale)
+    // Keep the main Window IN composition when hidden to tray or PiP, just like 1.9.3.
+    // Its Compose page state, Home scroll and native peer survive show/hide cycles.
+    // The playback engine stays process-owned; no stream or UI reconstruction on restore.
+    Window(
+        onCloseRequest = closeWindow,
+        visible = visible,
+        title = "Nova",
+        icon = painterResource(appIcon.resource),
+        state = state,
+        // The peer must be opaque and decorated from creation. Windows owns the entire
+        // non-client frame: caption, drag, resize, system menu and Snap.
+        undecorated = false,
+        transparent = false,
+        resizable = true,
+    ) {
+        val composeWindow = window
+        val linuxPlacement = remember(composeWindow) { DesktopLinuxWindowPlacement(composeWindow) }
+        DisposableEffect(composeWindow) {
+            mainWindow = composeWindow
+            onDispose { mainWindow = null }
+        }
+        DisposableEffect(composeWindow) {
+            DesktopStartupDiagnostics.once(DesktopStartupDiagnostics.Milestone.WINDOW_CREATED)
+            if (DesktopStartupDiagnostics.isEnabled) {
+                composeWindow.onRenderApiChanged {
+                    DesktopStartupDiagnostics.once(DesktopStartupDiagnostics.Milestone.SKIKO_READY)
+                }
+            }
+            val listener = HierarchyListener { event ->
+                if (event.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L && composeWindow.isShowing) {
+                    startup.nativeWindowShowing()
+                }
+            }
+            composeWindow.addHierarchyListener(listener)
+            if (composeWindow.isShowing) startup.nativeWindowShowing()
+            onDispose { composeWindow.removeHierarchyListener(listener) }
+        }
+        fun saveFloatingBounds() {
+            val actual = if (DesktopPlatform.isLinux) linuxPlacement.placement else composeWindow.placement
+            if (actual != WindowPlacement.Floating ||
+                DesktopWindowsFullscreen.isActive(composeWindow) ||
+                composeWindow.extendedState and Frame.ICONIFIED != 0
+            ) return
+            val bounds = composeWindow.bounds
+            if (bounds.width > 0 && bounds.height > 0) {
+                DesktopMainWindowSettings.update(
+                    DesktopMainWindowBounds(bounds.x, bounds.y, bounds.width, bounds.height),
+                )
+            }
+        }
+        // Since this code applies placement directly to the peer, WindowState only observes it.
+        LaunchedEffect(composeWindow) {
+            snapshotFlow { state.placement }.collect { observed ->
+                val actual = if (DesktopPlatform.isLinux) linuxPlacement.placement else composeWindow.placement
+                if (observed == actual) DesktopWindowMode.adopt(observed)
+            }
+        }
+        LaunchedEffect(composeWindow, placement, fullScreen, visible) {
+            withContext(Dispatchers.Swing) {
+                val showing = DesktopWindowVisibility.visible.value
+                val destination = DesktopWindowMode.placement.value
+                val fullscreen = DesktopWindowMode.fullScreen.value
+                // Hiding first also covers PiP, where there is no native close event.
+                if (!showing && composeWindow.isVisible) composeWindow.isVisible = false
+                if (fullscreen && composeWindow.isShowing) saveFloatingBounds()
+                when {
+                    DesktopPlatform.isLinux -> {
+                        if (destination == WindowPlacement.Fullscreen && !composeWindow.isShowing) return@withContext
+                        linuxPlacement.apply(destination)
+                        DesktopWindowMode.adopt(linuxPlacement.placement)
+                    }
+                    DesktopPlatform.isWindows -> {
+                        if (fullscreen && !composeWindow.isShowing) return@withContext
+                        val wasFullscreen = DesktopWindowsFullscreen.isActive(composeWindow)
+                        val applied = DesktopWindowsFullscreen.apply(composeWindow, fullscreen)
+                        if (fullscreen && !applied) DesktopWindowMode.exit()
+                        if (!fullscreen && !wasFullscreen && composeWindow.placement != destination) {
+                            composeWindow.placement = destination
+                        }
+                        DesktopWindowMode.adopt(composeWindow.placement)
+                    }
+                }
+            }
+        }
+        LaunchedEffect(composeWindow) {
+            snapshotFlow { Triple(state.placement, state.isMinimized, state.position to state.size) }
+                .debounce(350)
+                .collect {
+                    if (!DesktopWindowMode.fullScreen.value &&
+                        DesktopWindowMode.placement.value == WindowPlacement.Floating
+                    ) saveFloatingBounds()
+                }
+        }
+        DisposableEffect(composeWindow) {
+            onDispose {
+                saveFloatingBounds()
+                DesktopWindowsFullscreen.forget(composeWindow)
+            }
+        }
+
+        // AWT receives these keys even when a Compose child or embedded video has focus.
+        // Handle press because a fullscreen Wayland surface can lose focus before release.
+        DisposableEffect(composeWindow) {
+            val focusManager = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager()
+            val dispatcher = java.awt.KeyEventDispatcher { event ->
+                DesktopPlatform.isLinux &&
+                    event.id == java.awt.event.KeyEvent.KEY_PRESSED &&
+                    (event.keyCode == java.awt.event.KeyEvent.VK_ESCAPE ||
+                        event.keyCode == java.awt.event.KeyEvent.VK_F11) &&
+                    javax.swing.SwingUtilities.isDescendingFrom(event.component, composeWindow) &&
+                    DesktopWindowMode.exitOnEscape()
+            }
+            focusManager.addKeyEventDispatcher(dispatcher)
+            onDispose { focusManager.removeKeyEventDispatcher(dispatcher) }
+        }
+
+        // Neither Windows nor AppImage should treat spawning a process as a healthy restart.
+        // A real, mapped Compose window acknowledges the launch using a unique local marker.
+        LaunchedEffect(composeWindow) {
+            if ((DesktopPlatform.isLinux || DesktopPlatform.isWindows) && System.getenv("BITCHORD_UPDATE_READY_FILE") != null) {
+                DesktopWindowVisibility.raise()
+                state.isMinimized = false
+                // A mapped window plus a second frame callback, rather than JVM process entry.
+                var visibleFrames = 0
+                repeat(900) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    if (composeWindow.isShowing && !state.isMinimized && composeWindow.width > 0 && composeWindow.height > 0) {
+                        visibleFrames++
+                        if (visibleFrames >= 2 && withContext(Dispatchers.IO) { DesktopUpdateReadiness.acknowledge() }) return@LaunchedEffect
+                    } else visibleFrames = 0
+                    delay(100)
+                }
+            }
+        }
+        val isDarkTheme = DesktopTheme.isDark
+        // System mode follows changes while the app remains open and visible. Native probes run off the UI thread.
+        LaunchedEffect(startup, visible, state.isMinimized, DesktopTheme.mode) {
+            if (!visible || state.isMinimized || DesktopTheme.mode != DesktopThemeMode.SYSTEM) {
+                return@LaunchedEffect
+            }
+            startup.awaitInteractive()
+            DesktopTheme.updateSystemDark(withContext(Dispatchers.IO) { DesktopSystemTheme.isDark() })
+            while (true) {
+                delay(15_000)
+                DesktopTheme.updateSystemDark(withContext(Dispatchers.IO) { DesktopSystemTheme.isDark() })
+            }
+        }
+        // Update both the opaque AWT surface and Windows' system caption without remounting UI.
+        LaunchedEffect(composeWindow, isDarkTheme) {
+            val background = if (!isDarkTheme) {
+                java.awt.Color(0xF7F7F9)
+            } else {
+                java.awt.Color.BLACK
+            }
+            composeWindow.background = background
+            composeWindow.contentPane.background = background
+            if (DesktopPlatform.isWindows) {
+                DesktopWindowsCaptionAppearance.setDarkMode(isDarkTheme)
+            }
+        }
+        DisposableEffect(composeWindow) {
+            onDispose {
+                DesktopWindowsCaptionAppearance.detach(composeWindow)
+                if (DesktopPlatform.isWindows) {
+                    DesktopWindowsTaskbarControls.detach(composeWindow)
+                    DesktopWindowsNativeCaption.detach(composeWindow)
+                }
+            }
+        }
+        LaunchedEffect(composeWindow, visible) {
+            if (DesktopPlatform.isWindows && visible) {
+                delay(150)
+                DesktopWindowsTaskbarControls.resync(composeWindow)
+            }
+        }
+        LaunchedEffect(raiseRequest) {
+            if (raiseRequest == 0L) return@LaunchedEffect
+
+            // MPRIS Raise is also what desktop-shell media widgets use for "open player".
+            // Restore a minimized/hidden BitChord first, then defer the foreground request by one
+            // AWT turn so the compositor sees a mapped window before toFront/requestFocus.
+            state.isMinimized = false
+            EventQueue.invokeLater {
+                if (DesktopWindowVisibility.visible.value && composeWindow.isShowing) {
+                    composeWindow.toFront()
+                    composeWindow.requestFocus()
+                }
+            }
+        }
+        val openingSize = remember { state.size }
+        LaunchedEffect(composeWindow) {
+            // The client stays opaque even when DWM accepts a caption material.
+            val initialBackground = if (!isDarkTheme) {
+                java.awt.Color(0xF7F7F9)
+            } else {
+                java.awt.Color.BLACK
+            }
+            composeWindow.background = initialBackground
+            composeWindow.contentPane.background = initialBackground
+            if (DesktopPlatform.isWindows) {
+                // AWT dimensions use logical screen coordinates; its peer applies monitor DPI.
+                // Leave the opening size to rememberWindowState, including native frame insets.
+                composeWindow.minimumSize = Dimension(DesktopMainWindowGeometry.MIN_WIDTH, DesktopMainWindowGeometry.MIN_HEIGHT)
+                // Styling may need the HWND created a frame after composition. Its failure never
+                // changes or recreates the decorated window.
+                repeat(10) {
+                    if (DesktopWindowsCaptionAppearance.attach(composeWindow)) {
+                        DesktopWindowBackdrop.apply()
+                        val initialTitleBarPx = (DesktopWindowsCaptionMetrics.INTEGRATED_TITLE_BAR_HEIGHT.value *
+                            composeWindow.graphicsConfiguration.defaultTransform.scaleY).roundToInt()
+                        DesktopWindowsNativeCaption.attach(composeWindow, initialTitleBarPx)
+                        DesktopWindowsNativeAudio.attachWindow(composeWindow)
+                        DesktopWindowsTaskbarControls.attach(composeWindow)
+                        return@LaunchedEffect
+                    }
+                    delay(50)
+                }
+                DesktopWindowBackdrop.apply()
+                DesktopWindowsNativeAudio.attachWindow(composeWindow)
+                DesktopWindowsTaskbarControls.attach(composeWindow)
+            } else {
+                // Linux AWT/JVM already reports window dimensions in scaled logical units.
+                // Applying the graphics transform again doubles HiDPI/fractional scaling
+                // under X11/XWayland (notably GNOME on Wayland). Keep macOS unchanged.
+                val transform = composeWindow.graphicsConfiguration.defaultTransform
+                val scaleX = if (DesktopPlatform.isLinux) 1.0 else transform.scaleX
+                val scaleY = if (DesktopPlatform.isLinux) 1.0 else transform.scaleY
+                composeWindow.minimumSize = Dimension(
+                    (DesktopMainWindowGeometry.MIN_WIDTH * scaleX).roundToInt(),
+                    (DesktopMainWindowGeometry.MIN_HEIGHT * scaleY).roundToInt(),
+                )
+                composeWindow.size = Dimension(
+                    (openingSize.width.value * scaleX).roundToInt(),
+                    (openingSize.height.value * scaleY).roundToInt(),
+                )
+            }
+        }
+        val uiScalePercent by DesktopUiScaleSettings.percent.collectAsState()
+        val systemDensity = LocalDensity.current
+        val uiDensity = remember(systemDensity, uiScalePercent, x11WindowScale) {
+            desktopContentDensity(systemDensity, uiScalePercent, x11WindowScale)
+        }
+        LogDesktopWindowScale("main", composeWindow, systemDensity, uiDensity, uiScalePercent, x11WindowScale)
+        // Only lyrics can opt out of the focus-based frame limiter; when the main window is
+        // minimized or hidden, keep the frame loop suspended regardless of the preference.
+        val animateLyricsWhileUnfocused by DesktopAppearanceSettings.animateLyricsWhileUnfocused.collectAsState()
+        val lyricsWindowFocused = LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(lyricsWindowFocused, visible) {
+            if (lyricsWindowFocused && visible) PhoneConnectController.onForeground()
+        }
+        val lyricsAnimationAllowed = shouldAnimateDesktopLyrics(
+            windowVisible = visible,
+            windowMinimized = state.isMinimized,
+            windowFocused = lyricsWindowFocused,
+            animateWhenUnfocused = animateLyricsWhileUnfocused,
+        )
+        val windowActions = remember(state, closeWindow) {
+            DesktopWindowActions(
+                onMinimize = { if (!DesktopWindowsNativeCaption.minimize()) state.isMinimized = true },
+                onToggleMaximize = {
+                    if (!DesktopWindowsNativeCaption.toggleMaximize()) DesktopWindowMode.toggleMaximized()
+                },
+                onClose = closeWindow,
+            )
+        }
+        val captionSystemDensity = remember(systemDensity) {
+            Density(systemDensity.density, fontScale = 1f)
+        }
+        CompositionLocalProvider(
+            LocalDensity provides uiDensity,
+            LocalDesktopSystemDensity provides captionSystemDensity,
+            LocalLyricAnimationAllowed provides lyricsAnimationAllowed,
+            LocalDesktopWindowActions provides windowActions,
+        ) {
+            ProvideDesktopPresentationLifecycle(visible && !state.isMinimized) {
+                DesktopFlyoutHost {
+                    BitChordDesktopApp(welcomeLaunch, pipHost, playbackService, startup)
+                }
+            }
+        }
+    }
+}

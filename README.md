@@ -14,9 +14,9 @@
 
 <br/>
 
-[![Releases](https://img.shields.io/badge/GitHub-akshit552-181717?style=for-the-badge&logo=github)](https://github.com/akshit552)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20Android-6677AA?style=for-the-badge)](https://github.com/akshit552)
-[![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-555555?style=for-the-badge)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/akshit-uikey/Nova?label=release&style=for-the-badge&labelColor=0d1117&color=7C3AED)](https://github.com/akshit-uikey/Nova/releases/latest)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20Android-7C3AED?style=for-the-badge&labelColor=0d1117)](https://github.com/akshit-uikey/Nova/releases)
+[![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7C3AED?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
 
 
@@ -25,7 +25,7 @@
 </div>
 
 > [!IMPORTANT]
-> Nova (`1.10.4`) is maintained by Akshit Uikey at [github.com/akshit552](https://github.com/akshit552). You can find source code and releases on GitHub.
+> Nova (`1.10.4`) is maintained by Akshit Uikey at [github.com/akshit-uikey/Nova](https://github.com/akshit-uikey/Nova). You can find source code and pre-built builds on the [Releases](https://github.com/akshit-uikey/Nova/releases) page.
 
 
 
@@ -96,13 +96,17 @@
 
 <div align="center">
 
-<h2 id="downloads">Download Nova for Windows, Linux, and Android</h2>
-
-Releases are published at [github.com/akshit552](https://github.com/akshit552).
+<h2 id="downloads">Downloads &amp; Installation</h2>
 
 </div>
 
-</div>
+Check the [Releases](https://github.com/akshit-uikey/Nova/releases) page (or jump straight to the [Latest Release](https://github.com/akshit-uikey/Nova/releases/latest)) for pre-built installers and APKs:
+
+| Platform | File | Notes |
+| --- | --- | --- |
+| **Windows 10 / 11 (64-bit)** | `Nova-Setup-1.10.4.exe` | Per-user installer (no admin required) |
+| **Android (Universal)** | `Nova-1.10.4-universal.apk` | Android universal signed APK (plus `arm64-v8a`, `armeabi-v7a`, and `x86_64` split APKs) |
+
 <div align="center">
 
 <h2 id="building-from-source">⚙️ Build from source</h2>

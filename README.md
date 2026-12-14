@@ -109,6 +109,7 @@ Check the [Releases](https://github.com/akshit552/Nova/releases) page (or jump s
 | **Android (All Devices)** | `Nova-Android-All-Devices-1.10.4.apk` | Universal APK — works on every Android device |
 | **Android (Older 32-bit Phones)** | `Nova-Android-Older-Phones-32bit-1.10.4.apk` | For older 32-bit ARM phones |
 | **Android (Chromebooks / Emulators)** | `Nova-Android-PC-Emulator-x86_64-1.10.4.apk` | For Android emulators, WSA, and x86_64 Chromebooks |
+| **Android TV / Google TV** | `Nova-Android-TV-1.9.apk` | Dedicated Android TV / Google TV build (v1.9) |
 
 <div align="center">
 

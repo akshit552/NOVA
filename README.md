@@ -104,8 +104,11 @@ Check the [Releases](https://github.com/akshit552/Nova/releases) page (or jump s
 
 | Platform | File | Notes |
 | --- | --- | --- |
-| **Windows 10 / 11 (64-bit)** | `Nova-Setup-1.10.4.exe` | Per-user installer (no admin required) |
-| **Android (Universal)** | `Nova-1.10.4-universal.apk` | Android universal signed APK (plus `arm64-v8a`, `armeabi-v7a`, and `x86_64` split APKs) |
+| **Windows 10 / 11 (64-bit)** | `Nova-Windows-Setup-1.10.4.exe` | Per-user Windows installer (no admin required) |
+| **Android (Most Phones — Recommended)** | `Nova-Android-Modern-Phones-64bit-1.10.4.apk` | Smaller & faster APK for modern 64-bit phones/tablets |
+| **Android (All Devices)** | `Nova-Android-All-Devices-1.10.4.apk` | Universal APK — works on every Android device |
+| **Android (Older 32-bit Phones)** | `Nova-Android-Older-Phones-32bit-1.10.4.apk` | For older 32-bit ARM phones |
+| **Android (Chromebooks / Emulators)** | `Nova-Android-PC-Emulator-x86_64-1.10.4.apk` | For Android emulators, WSA, and x86_64 Chromebooks |
 
 <div align="center">
 

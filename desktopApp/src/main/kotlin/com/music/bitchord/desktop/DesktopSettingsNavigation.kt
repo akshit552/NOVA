@@ -36,8 +36,6 @@ internal enum class DesktopSettingsPage(private val key: String, private val fal
     LOCAL_MUSIC("local_music", "Local music"),
     STORAGE("storage", "Storage"),
     BACKUP_RESTORE("backup_restore", "Backup and Restore"),
-    DRIVE_BACKUP("drive_backup_title", "Google Drive backup"),
-    DRIVE_DEVICES("drive_devices_title", "Devices"),
     LANGUAGE("language", "Language"),
     MISCELLANEOUS("miscellaneous", "Miscellaneous"),
     APP_UPDATES("d_about_bitchord", "About Nova"),

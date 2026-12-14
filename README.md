@@ -14,8 +14,8 @@
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/akshit-uikey/Nova?label=release&style=for-the-badge&labelColor=0d1117&color=7C3AED)](https://github.com/akshit-uikey/Nova/releases/latest)
-[![Platforms](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20Android-7C3AED?style=for-the-badge&labelColor=0d1117)](https://github.com/akshit-uikey/Nova/releases)
+[![Latest release](https://img.shields.io/github/v/release/akshit552/Nova?label=release&style=for-the-badge&labelColor=0d1117&color=7C3AED)](https://github.com/akshit552/Nova/releases/latest)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20Android-7C3AED?style=for-the-badge&labelColor=0d1117)](https://github.com/akshit552/Nova/releases)
 [![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-7C3AED?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
 
@@ -25,7 +25,7 @@
 </div>
 
 > [!IMPORTANT]
-> Nova (`1.10.4`) is maintained by Akshit Uikey at [github.com/akshit-uikey/Nova](https://github.com/akshit-uikey/Nova). You can find source code and pre-built builds on the [Releases](https://github.com/akshit-uikey/Nova/releases) page.
+> Nova (`1.10.4`) is maintained by Akshit Uikey at [github.com/akshit552/Nova](https://github.com/akshit552/Nova). You can find source code and pre-built builds on the [Releases](https://github.com/akshit552/Nova/releases) page.
 
 
 
@@ -100,7 +100,7 @@
 
 </div>
 
-Check the [Releases](https://github.com/akshit-uikey/Nova/releases) page (or jump straight to the [Latest Release](https://github.com/akshit-uikey/Nova/releases/latest)) for pre-built installers and APKs:
+Check the [Releases](https://github.com/akshit552/Nova/releases) page (or jump straight to the [Latest Release](https://github.com/akshit552/Nova/releases/latest)) for pre-built installers and APKs:
 
 | Platform | File | Notes |
 | --- | --- | --- |

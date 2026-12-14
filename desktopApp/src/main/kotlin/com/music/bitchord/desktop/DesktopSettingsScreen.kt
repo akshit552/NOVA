@@ -853,7 +853,6 @@ internal fun DesktopSettingsScreen(
 
     sections.section(BACKUP_RESTORE) {
         val workOutGenres by DesktopArtistFacts.enabled.collectAsState()
-        val driveSettings by DesktopDriveBackup.settings.collectAsState()
         val replayTitle = DesktopStrings["replay", "Replay"]
         val replaySubtitle = DesktopStrings["replay_subtitle", "Your top songs, artists, albums and genres"]
         row(replayTitle, replaySubtitle, "stats listening history", icon = true) {
@@ -910,24 +909,6 @@ internal fun DesktopSettingsScreen(
                 subtitle = importSubtitle,
                 icon = DesktopIcons.Actions.Download,
                 onClick = { confirmImportBackup = true },
-            )
-        }
-        val driveValue = when {
-            driveSettings.account == null -> "Off"
-            driveSettings.needsSignIn -> "Sign in"
-            driveSettings.needsDevice -> "Set up"
-            driveSettings.lastSyncAt > 0L -> "On"
-            else -> "Connected"
-        }
-        val driveTitle = DesktopStrings["drive_backup_title", "Google Drive backup"]
-        val driveSubtitle = DesktopStrings["drive_backup_subtitle", "Back up and sync Replay across your devices"]
-        row(driveTitle, driveSubtitle, "backup restore google drive cloud sync", icon = true) {
-            DesktopSettingsRow(
-                driveTitle,
-                subtitle = driveSubtitle,
-                icon = DesktopIcons.Settings.Cached,
-                value = driveValue,
-                onClick = { onOpenPage(DRIVE_BACKUP) },
             )
         }
     }

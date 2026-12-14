@@ -92,17 +92,64 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun rememberRemoteArtworkUrl(song: Song?): String? =
         com.music.bitchord.ui.components.rememberRemoteArtworkUrl(song)
 
+    var onOpenCrossControlSettings: (() -> Unit)? = null
+
     // Lazy, all three: the player is not the first thing the process does, and
     // none of these objects should be woken for a launch that never opens it.
-    override val volume: SystemVolume by lazy { CastAwareVolume(MusicStreamVolume(app), scope) }
+    override val volume: SystemVolume by lazy { RemoteAwareVolume(MusicStreamVolume(app), scope) }
+
+    override val crossControlState: StateFlow<CrossControlUi> by lazy {
+        combine(
+            com.music.bitchord.data.connect.DesktopConnectController.state,
+            com.music.bitchord.data.connect.DesktopConnectController.remote,
+        ) { state, remote ->
+            CrossControlUi(
+                supported = true,
+                active = remote.active || state.connected,
+                connectedName = remote.deviceName ?: state.connectedName,
+                connecting = state.connectionState == com.music.bitchord.data.connect.CrossControlConnectionState.CONNECTING ||
+                    state.connectionState == com.music.bitchord.data.connect.CrossControlConnectionState.RECONNECTING,
+                devices = state.devices.map { dev ->
+                    CrossControlDeviceUi(
+                        id = dev.id,
+                        name = dev.name,
+                        address = "${dev.host}:${dev.port}",
+                        paired = dev.paired,
+                        online = dev.online,
+                        connecting = state.connectingDeviceId == dev.id &&
+                            (state.connectionState == com.music.bitchord.data.connect.CrossControlConnectionState.CONNECTING ||
+                                state.connectionState == com.music.bitchord.data.connect.CrossControlConnectionState.RECONNECTING),
+                        connected = state.connectedDeviceId == dev.id && state.connected,
+                    )
+                },
+            )
+        }.stateIn(scope, SharingStarted.Eagerly, CrossControlUi(supported = true))
+    }
+
+    override fun discoverCrossControl(): () -> Unit =
+        com.music.bitchord.data.connect.DesktopConnectController.discover()
+
+    override fun connectCrossControl(deviceId: String) {
+        if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
+        com.music.bitchord.data.connect.DesktopConnectController.connect(deviceId)
+    }
+
+    override fun disconnectCrossControl(resumeHere: Boolean) {
+        com.music.bitchord.data.connect.DesktopConnectController.disconnect(resumeHere)
+    }
+
+    override fun openCrossControlSettings() {
+        onOpenCrossControlSettings?.invoke()
+    }
 
     @Composable
     override fun rememberAudioOutputs(): List<AudioOutputDevice> {
         val outputs = rememberAndroidAudioOutputs()
         val cast by CastController.state.collectAsStateWithLifecycle()
+        val crossControl by crossControlState.collectAsStateWithLifecycle()
         // While a receiver is the speaker no output of this phone is the one
-        // playing, so none of them is lit; the Cast row is.
-        return if (cast.casting) outputs.map { it.copy(isActive = false) } else outputs
+        // playing, so none of them is lit; the Cast / Cross Control row is.
+        return if (cast.casting || crossControl.active) outputs.map { it.copy(isActive = false) } else outputs
     }
 
     @Composable
@@ -112,6 +159,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // Picking an output of this phone is picking this phone: the receiver
         // is let go of, and the music carries on here if it was playing.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = true)
+        if (com.music.bitchord.data.connect.DesktopConnectController.remote.value.active) {
+            com.music.bitchord.data.connect.DesktopConnectController.selectLocalOutput()
+        }
         AudioRouting.select(id)
     }
 
@@ -217,7 +267,7 @@ private fun ListenTogether.State.toPartyUi() = PartyUi(
  * stream's otherwise. The two are different numbers on different devices, and
  * the bar must never show one while moving the other.
  */
-private class CastAwareVolume(
+private class RemoteAwareVolume(
     private val system: SystemVolume,
     scope: CoroutineScope,
 ) : SystemVolume {
@@ -225,11 +275,22 @@ private class CastAwareVolume(
         system.level,
         CastController.volume,
         CastController.state.map { it.casting },
-    ) { phone, receiver, casting -> if (casting) receiver else phone }
-        .stateIn(scope, SharingStarted.Eagerly, system.level.value)
+        com.music.bitchord.data.connect.DesktopConnectController.remote,
+    ) { phone, receiver, casting, remote ->
+        when {
+            remote.active -> remote.volume
+            casting -> receiver
+            else -> phone
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, system.level.value)
 
     override fun set(level: Float) {
-        if (CastController.state.value.casting) CastController.setVolume(level) else system.set(level)
+        when {
+            com.music.bitchord.data.connect.DesktopConnectController.remote.value.active ->
+                com.music.bitchord.data.connect.DesktopConnectController.setVolume(level)
+            CastController.state.value.casting -> CastController.setVolume(level)
+            else -> system.set(level)
+        }
     }
 
     override fun refresh() = system.refresh()

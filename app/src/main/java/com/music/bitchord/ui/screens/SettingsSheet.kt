@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FileDownload
@@ -191,6 +192,7 @@ fun SettingsScreen(
     onTranslationLanguage: () -> Unit,
     onSources: () -> Unit,
     onListenTogether: () -> Unit,
+    onCrossControl: () -> Unit,
     onAppLanguage: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -378,6 +380,7 @@ fun SettingsScreen(
                 onEditName = { showNameDialog = true },
                 onAccountScrobbling = onAccountScrobbling,
                 onListenTogether = onListenTogether,
+                onCrossControl = onCrossControl,
             )
 
             SettingsAudioQualitySection(
@@ -495,6 +498,7 @@ private fun SettingsTopSection(
     onEditName: () -> Unit,
     onAccountScrobbling: () -> Unit,
     onListenTogether: () -> Unit,
+    onCrossControl: () -> Unit,
 ) {
     val party by ListenTogether.state.collectAsStateWithLifecycle()
     SearchableSettingsGroup(search) {
@@ -531,6 +535,38 @@ private fun SettingsTopSection(
                 badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
                 trailing = { Chevron() },
                 onClick = onListenTogether,
+            )
+        }
+        val crossControlTitle = stringResource(R.string.cross_control_settings)
+        val crossController by com.music.bitchord.data.connect.DesktopConnectController.state.collectAsStateWithLifecycle()
+        val crossHostEnabled by com.music.bitchord.data.connect.AndroidConnectHost.enabled.collectAsStateWithLifecycle()
+        val crossHostState by com.music.bitchord.data.connect.AndroidConnectHost.state.collectAsStateWithLifecycle()
+        val crossBadge = when {
+            crossController.connected -> "PC"
+            crossHostState.connectedClients.isNotEmpty() -> crossHostState.connectedClients.size.toString()
+            else -> null
+        }
+        val crossSubtitle = when {
+            crossController.connectedName != null -> stringResource(
+                R.string.cross_control_subtitle_connected,
+                crossController.connectedName!!,
+            )
+            crossHostEnabled && crossHostState.running -> stringResource(
+                R.string.cross_control_subtitle_listening,
+                crossHostState.primaryAddress?.let { "$it:${crossHostState.port}" } ?: "LAN",
+            )
+            !crossHostEnabled -> stringResource(R.string.cross_control_subtitle_off)
+            else -> stringResource(R.string.cross_control_subtitle_ready)
+        }
+        row(crossControlTitle, "cross control", "pc", "desktop", "remote", "lan", "pin", "pair", "handoff") {
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.Devices,
+                title = crossControlTitle,
+                subtitle = crossSubtitle,
+                badge = crossBadge,
+                trailing = { Chevron() },
+                onClick = onCrossControl,
             )
         }
     }

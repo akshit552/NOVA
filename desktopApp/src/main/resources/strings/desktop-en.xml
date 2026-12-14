@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!-- Copy the desktop has and Android does not: its own window chrome, source editor,
      output-precision controls and the rest. Android-shared copy lives in en.xml. -->
 <resources>
@@ -11,14 +11,14 @@
     <string name="d_about_artist">About artist</string>
     <string name="d_account">Account</string>
     <string name="d_addon_url">Addon URL</string>
-    <string name="d_an_addon_server">An addon server — Nova asks it over plain HTTP and runs no code from it. A compatible module index also works and is stored as one.</string>
+    <string name="d_an_addon_server">An addon server â€” Nova asks it over plain HTTP and runs no code from it. A compatible module index also works and is stored as one.</string>
     <string name="d_animated_canvas">Animated canvas</string>
     <string name="d_artists_songs_albums_playlists">Artists, songs, albums, playlists</string>
-    <string name="d_autoplay_wont_suggest_a_song_already_played_or_suggested">AutoPlay won’t suggest a song already played or suggested this session</string>
+    <string name="d_autoplay_wont_suggest_a_song_already_played_or_suggested">AutoPlay wonâ€™t suggest a song already played or suggested this session</string>
     <string name="d_available_offline">Available offline</string>
     <string name="d_back_to_explore">Back to Explore</string>
     <string name="d_bitchord_is_free_software_and_so_is_everything_it_is_bui">Nova is free software, and so is everything it is built on.</string>
-    <string name="d_bitchord_youtube_music_session">Nova — YouTube Music session</string>
+    <string name="d_bitchord_youtube_music_session">Nova â€” YouTube Music session</string>
     <string name="d_blur_unfocused_lyrics">Blur unfocused lyrics</string>
     <string name="d_choose_something_to_play">Choose something to play</string>
     <string name="d_close_player">Close player</string>
@@ -26,8 +26,7 @@
     <string name="d_closing_the_window_leaves_bitchord_in_the_tray_instead_o">Closing the window leaves Nova in the tray instead of quitting</string>
     <string name="d_continue_playing">Continue Playing</string>
     <string name="d_custom_module">Custom module</string>
-    <string name="d_discord_rich_presence_last_fm_and_listenbrainz">Discord rich presence, Last.fm and ListenBrainz</string>
-    <string name="d_dont_repeat_songs_in_current_session">Don’t repeat songs in current session</string>
+    <string name="d_dont_repeat_songs_in_current_session">Donâ€™t repeat songs in current session</string>
     <string name="d_downloaded_songs_will_appear_here">Downloaded songs will appear here.</string>
     <string name="d_end_of_this_track">End of this track</string>
     <string name="d_everything_you_save_and_play">Everything you save and play</string>
@@ -38,9 +37,9 @@
     <string name="d_keep_the_music_going_with_similar_songs">Keep the music going with similar songs</string>
     <string name="d_keeps_the_spotlight_on_the_current_line">Keeps the spotlight on the current line</string>
     <string name="d_listening_shape">Listening shape</string>
-    <string name="d_looking_for_browsers">Looking for browsers…</string>
+    <string name="d_looking_for_browsers">Looking for browsersâ€¦</string>
     <string name="d_lyrics_aren_t_available_for_this_song">Lyrics aren\'t available for this song</string>
-    <string name="d_lyrics_available_click_to_view">Lyrics available • Click to view</string>
+    <string name="d_lyrics_available_click_to_view">Lyrics available â€¢ Click to view</string>
     <string name="d_lyrics_unavailable">Lyrics unavailable</string>
     <string name="d_mix_the_order_of_the_current_queue">Mix the order of the current queue</string>
     <string name="d_module_source">Module source</string>

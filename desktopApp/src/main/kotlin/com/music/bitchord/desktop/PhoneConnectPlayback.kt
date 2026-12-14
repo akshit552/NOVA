@@ -322,6 +322,32 @@ internal object PhoneConnectController {
         pairInternal(host, port, pin = pin.filter(Char::isDigit), mode = ConnectProtocol.PAIR_MODE_PIN, nameHint = nameHint, expectedFingerprint = expectedFingerprint)
     }
 
+    fun pairWithLink(rawInput: String, fallbackPin: String = "") {
+        val parsed = ConnectPairLink.parse(rawInput)
+        if (parsed == null) {
+            _state.update { it.copy(error = "Enter a valid pairing link or IP:port address.") }
+            return
+        }
+        val pin = parsed.pin?.filter(Char::isDigit)?.takeIf { it.isNotEmpty() }
+            ?: fallbackPin.filter(Char::isDigit).takeIf { it.isNotEmpty() }
+        if (pin != null) {
+            pairWithPin(
+                host = parsed.host,
+                port = parsed.port,
+                pin = pin,
+                nameHint = parsed.deviceName,
+                expectedFingerprint = parsed.fingerprint,
+            )
+        } else {
+            pairWithPrompt(
+                host = parsed.host,
+                port = parsed.port,
+                nameHint = parsed.deviceName,
+                expectedFingerprint = parsed.fingerprint,
+            )
+        }
+    }
+
     private fun pairInternal(
         host: String,
         port: Int,
@@ -333,6 +359,12 @@ internal object PhoneConnectController {
         val cleanHost = host.trim()
         if (!ConnectPairLink.isValidHost(cleanHost) || port !in 1..65535) {
             _state.update { it.copy(error = "Invalid phone host or port.") }
+            return
+        }
+        if (mode == ConnectProtocol.PAIR_MODE_PIN && !ConnectCrypto.isValidPin(pin)) {
+            _state.update {
+                it.copy(error = "PIN must be ${ConnectProtocol.MIN_PIN_LENGTH} to ${ConnectProtocol.MAX_PIN_LENGTH} digits.")
+            }
             return
         }
         _state.update { it.copy(pairing = true, error = null) }
@@ -358,7 +390,7 @@ internal object PhoneConnectController {
                             ),
                             mode = mode,
                             pin = pin,
-                            clientName = hostSnap.deviceName.ifBlank { "BitChord PC" },
+                            clientName = hostSnap.deviceName.ifBlank { "Nova PC" },
                             platform = "pc",
                             receiverId = hostSnap.deviceId.takeIf { hostSnap.running && it.isNotBlank() },
                             receiverPort = hostSnap.port.takeIf { hostSnap.running && it in 1..65535 },

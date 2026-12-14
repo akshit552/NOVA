@@ -125,8 +125,7 @@ object DesktopListeningStats {
             if (cachedPeriod == period && cachedSummary != null) {
                 return cachedSummary!!
             }
-            val combined = mergeBucketsForSummary(read(), DesktopPeerListening.allBuckets())
-            val res = summarise(combined, period, LocalDate.now())
+            val res = summarise(read(), period, LocalDate.now())
             cachedPeriod = period
             cachedSummary = res
             res
@@ -287,33 +286,6 @@ object DesktopListeningStats {
         albumId = current.albumId ?: old.albumId,
         albumName = current.albumName ?: old.albumName,
     ) ?: current
-
-    private fun mergeBucketsForSummary(local: List<Bucket>, peers: List<StoredBucket>): List<Bucket> {
-        if (peers.isEmpty()) return local
-        val byMonth = LinkedHashMap<String, Bucket>()
-        local.forEach { bucket ->
-            byMonth[bucket.month] = Bucket(
-                month = bucket.month,
-                tracks = LinkedHashMap(bucket.tracks),
-                hours = bucket.hours.copyOf(),
-                days = LinkedHashMap(bucket.days),
-            )
-        }
-        peers.map(::fromStoredBucket).forEach { peer ->
-            val target = byMonth.getOrPut(peer.month) { Bucket(peer.month) }
-            peer.tracks.forEach { (id, entry) ->
-                val prev = target.tracks[id]
-                target.tracks[id] = if (prev == null) entry else DesktopReplayEntry(
-                    song = mergeSong(prev.song, entry.song),
-                    listenedMs = prev.listenedMs + entry.listenedMs,
-                    plays = prev.plays + entry.plays,
-                )
-            }
-            for (h in 0..23) target.hours[h] += peer.hours[h]
-            peer.days.forEach { (day, ms) -> target.days[day] = (target.days[day] ?: 0L) + ms }
-        }
-        return byMonth.values.toList()
-    }
 
     internal fun toStoredBucket(bucket: Bucket): StoredBucket {
         val entries = bucket.tracks.values.toList()

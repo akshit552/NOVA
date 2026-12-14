@@ -82,6 +82,16 @@ internal fun AudioOutputSheet(
 
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
+    val crossControl by PlayerPlatform.host.crossControlState.collectAsStateWithLifecycle()
+
+    DisposableEffect(crossControl.supported) {
+        if (!crossControl.supported) {
+            onDispose {}
+        } else {
+            val stop = PlayerPlatform.host.discoverCrossControl()
+            onDispose { stop() }
+        }
+    }
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -108,6 +118,30 @@ internal fun AudioOutputSheet(
             // receivers behind it are chosen in a popup of their own — there
             // can be any number of them, and they come and go while it is open.
             if (cast.supported) CastRow(cast = cast, onClick = onOpenCast)
+            if (crossControl.supported) {
+                crossControl.devices.forEach { device ->
+                    CrossControlDeviceOutputRow(
+                        device = device,
+                        onClick = {
+                            when {
+                                device.connected -> PlayerPlatform.host.disconnectCrossControl(resumeHere = true)
+                                device.paired -> PlayerPlatform.host.connectCrossControl(device.id)
+                                else -> {
+                                    onDismiss()
+                                    PlayerPlatform.host.openCrossControlSettings()
+                                }
+                            }
+                        },
+                    )
+                }
+                CrossControlSettingsOutputRow(
+                    connectedName = crossControl.connectedName,
+                    onClick = {
+                        onDismiss()
+                        PlayerPlatform.host.openCrossControlSettings()
+                    },
+                )
+            }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -244,6 +278,150 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
                         else -> Res.string.cast_row_subtitle
                     },
                 ),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.55f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = SfStyleIcons.ChevronRight,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.35f),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun CrossControlDeviceOutputRow(
+    device: CrossControlDeviceUi,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val active = device.connected
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .background(Color.White.copy(alpha = if (active) 0.10f else 0.05f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = if (active) 0.16f else 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = SfStyleIcons.Tv,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = if (active) 1f else 0.7f),
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = device.name,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                color = Color.White.copy(alpha = if (active) 1f else 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(
+                    when {
+                        device.connecting -> Res.string.cross_control_connecting
+                        active -> Res.string.cross_control_connected
+                        device.paired && device.online -> Res.string.cross_control_online
+                        !device.paired -> Res.string.cross_control_pair_required
+                        else -> Res.string.cross_control_output_subtitle
+                    },
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.55f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (active) {
+            Icon(
+                imageVector = BitChordIcons.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+        } else if (!device.paired) {
+            Icon(
+                imageVector = SfStyleIcons.ChevronRight,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.35f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CrossControlSettingsOutputRow(
+    connectedName: String?,
+    onClick: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ROW_SHAPE)
+            .background(Color.White.copy(alpha = 0.05f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptics.play(Haptic.Select)
+                onClick()
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = SfStyleIcons.Tv,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.cross_control_settings),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = connectedName ?: stringResource(Res.string.cross_control_output_subtitle),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.55f),
                 maxLines = 1,

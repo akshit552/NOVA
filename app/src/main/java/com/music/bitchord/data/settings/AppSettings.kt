@@ -1704,15 +1704,13 @@ object AppSettings {
      * flows above, so a setting added in a later build is in the backup the day
      * it is added instead of the day somebody remembers to list it here. What is
      * *left out* is therefore the part worth stating explicitly, and it is
-     * [SECRETS]: an export is a file the user is about to put in Drive or a
+     * [SECRETS]: an export is a file the user might store or share in a
      * chat, and a scrobbler session key or an API secret in it is a credential
      * that has left the device in plain text. Signing back in after a restore is
      * a minute; a leaked session key is not recoverable at all.
      *
-     * The Discord token is not here for the same reason and one more: it never
-     * reaches this file. It lives in the encrypted store — see [AuthStore] — and
-     * so does the YouTube cookie, which means neither can be exported by
-     * accident.
+     * Credentials like the YouTube cookie live in the encrypted store — see
+     * [AuthStore] — so they can never be exported by accident.
      */
     fun exportPrefs(): Map<String, Any?> {
         if (!this::prefs.isInitialized) return emptyMap()

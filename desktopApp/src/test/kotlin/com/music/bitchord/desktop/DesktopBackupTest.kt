@@ -24,7 +24,6 @@ class DesktopBackupTest {
         assertTrue(DesktopSettingsBackup.isExcludedKey("google_cookie_abc"))
         assertTrue(DesktopSettingsBackup.isExcludedKey("lastfm_session_key"))
         assertTrue(DesktopSettingsBackup.isExcludedKey("connect_paired_clients"))
-        assertTrue(DesktopSettingsBackup.isExcludedKey("drive_backup_account"))
         assertFalse(DesktopSettingsBackup.isExcludedKey("autoplay"))
         assertFalse(DesktopSettingsBackup.isExcludedKey("replay_genres"))
     }

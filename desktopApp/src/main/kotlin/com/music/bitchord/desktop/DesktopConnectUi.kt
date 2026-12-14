@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.data.connect.ConnectFailureReason
+import com.music.bitchord.data.connect.ConnectProtocol
 import com.music.bitchord.data.connect.CrossControlConnectionState
 import com.music.bitchord.desktop.icons.DesktopIcons
 import com.music.bitchord.ui.screens.desktopTopScrollFade
@@ -75,6 +76,10 @@ internal fun DesktopConnectDialog(onDismiss: () -> Unit) {
     var pinDraft by remember(state.pin) { mutableStateOf(state.pin) }
     var pinFeedback by remember { mutableStateOf<String?>(null) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
+    var manualPhoneInput by remember { mutableStateOf("") }
+    var manualPhonePin by remember { mutableStateOf("") }
+    var pinTargetPhone by remember { mutableStateOf<PhoneConnectDevice?>(null) }
+    var phonePinDialogInput by remember { mutableStateOf("") }
     var showDiagDetails by remember { mutableStateOf(phoneConnect.error != null || diagResult?.firewall?.repairSupported == true) }
     LaunchedEffect(showDiagDetails) { if (showDiagDetails) scrollState.animateScrollTo(scrollState.maxValue) }
     var dismissedFwOutcome by remember { mutableStateOf<FirewallOutcome?>(null) }
@@ -267,7 +272,7 @@ internal fun DesktopConnectDialog(onDismiss: () -> Unit) {
                                 color = DesktopForeground,
                             )
                             Text(
-                                "Open Nova Android → Settings → Cross Control Settings or Player → Audio Output → Cross Control Settings, then enter this PIN.",
+                                "Open Nova Android → Settings → Cross Control Settings or Player → Audio Output → Cross Control Settings, then enter this PIN, scan the QR, or paste the pairing link.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = DesktopSecondary,
                             )
@@ -509,6 +514,7 @@ internal fun DesktopConnectDialog(onDismiss: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = panelInset(20.dp))
                     .clip(RoundedCornerShape(14.dp))
                     .background(DesktopCardFill)
                     .border(1.dp, DesktopCardEdge, RoundedCornerShape(14.dp))
@@ -522,12 +528,26 @@ internal fun DesktopConnectDialog(onDismiss: () -> Unit) {
                         color = DesktopForeground,
                     )
                     phoneConnect.error?.let { err ->
-                        Text(err, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFF6B63))
-                        TextButton(onClick = { showDiagDetails = true }) { Text("Troubleshoot") }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(err, style = MaterialTheme.typography.bodySmall, color = Color(0xFFFF6B63), modifier = Modifier.weight(1f))
+                            TextButton(onClick = { showDiagDetails = true }) { Text("Troubleshoot") }
+                            TextButton(onClick = { PhoneConnectController.clearError() }) { Text("Dismiss", color = DesktopSecondary) }
+                        }
+                    }
+                    if (phoneConnect.pairing) {
+                        Text(
+                            "Pairing with phone…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DesktopAccent,
+                        )
                     }
                     if (phoneConnect.devices.isEmpty()) {
                         Text(
-                            if (phoneConnect.discovering) "Looking for Nova Android on this network…" else "No phones found yet. Open Nova on your phone on the same Wi-Fi.",
+                            if (phoneConnect.discovering) "Looking for Nova Android on this network…" else "No phones found yet. Open Nova on your phone on the same Wi-Fi, or paste a pairing link below.",
                             style = MaterialTheme.typography.bodySmall,
                             color = DesktopSecondary,
                         )
@@ -585,8 +605,12 @@ internal fun DesktopConnectDialog(onDismiss: () -> Unit) {
                                 } else {
                                     Button(
                                         onClick = {
-                                            if (phone.paired) PhoneConnectController.connect(phone.id)
-                                            else PhoneConnectController.pairWithPrompt(phone.host, phone.port, phone.name)
+                                            if (phone.paired) {
+                                                PhoneConnectController.connect(phone.id)
+                                            } else {
+                                                pinTargetPhone = phone
+                                                phonePinDialogInput = ""
+                                            }
                                         },
                                         enabled = !phoneConnect.pairing,
                                     ) {
@@ -607,6 +631,106 @@ internal fun DesktopConnectDialog(onDismiss: () -> Unit) {
                             }
                         }
                     }
+
+                    DesktopCardRule()
+
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "Manual address or pairing link",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = DesktopSecondary,
+                        )
+                        OutlinedTextField(
+                            value = manualPhoneInput,
+                            onValueChange = { manualPhoneInput = it },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("192.168.1.50:17420 or bitchord-connect://pair?...") },
+                        )
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = manualPhonePin,
+                                onValueChange = { next ->
+                                    manualPhonePin = next.filter(Char::isDigit).take(ConnectProtocol.MAX_PIN_LENGTH)
+                                },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                placeholder = { Text("PIN (blank for phone approval)") },
+                            )
+                            Button(
+                                onClick = {
+                                    PhoneConnectController.pairWithLink(manualPhoneInput, manualPhonePin)
+                                },
+                                enabled = manualPhoneInput.isNotBlank() && !phoneConnect.pairing,
+                                colors = ButtonDefaults.buttonColors(containerColor = DesktopAccent),
+                            ) {
+                                Text("Pair & Connect")
+                            }
+                        }
+                    }
+            }
+
+            pinTargetPhone?.let { target ->
+                AlertDialog(
+                    onDismissRequest = { pinTargetPhone = null },
+                    title = { Text("Pair with ${target.name}") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "Enter the Pairing PIN shown on Nova Android (${target.host}:${target.port}) under Settings → Cross Control Settings, or ask on the phone.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            OutlinedTextField(
+                                value = phonePinDialogInput,
+                                onValueChange = { next ->
+                                    phonePinDialogInput = next.filter(Char::isDigit).take(ConnectProtocol.MAX_PIN_LENGTH)
+                                },
+                                singleLine = true,
+                                label = { Text("Android Pairing PIN") },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val pin = phonePinDialogInput
+                                pinTargetPhone = null
+                                PhoneConnectController.pairWithPin(
+                                    host = target.host,
+                                    port = target.port,
+                                    pin = pin,
+                                    nameHint = target.name,
+                                )
+                            },
+                            enabled = phonePinDialogInput.length >= ConnectProtocol.MIN_PIN_LENGTH,
+                        ) {
+                            Text("Pair with PIN")
+                        }
+                    },
+                    dismissButton = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = {
+                                    pinTargetPhone = null
+                                    PhoneConnectController.pairWithPrompt(target.host, target.port, target.name)
+                                },
+                            ) {
+                                Text("Approve on phone")
+                            }
+                            TextButton(onClick = { pinTargetPhone = null }) {
+                                Text("Cancel")
+                            }
+                        }
+                    },
+                )
             }
 
             // Contextual Firewall & Network Diagnostics

@@ -283,4 +283,10 @@
     <string name="switch_to_list_view">Switch to list view</string>
     <string name="best_part">Best Part</string>
     <string name="best_part_description">Skip to the best part of the song</string>
+    <string name="cross_control_settings">Cross Control Settings</string>
+    <string name="cross_control_output_subtitle">Pair, play on PC, or share local audio</string>
+    <string name="cross_control_connected">Playing on PC</string>
+    <string name="cross_control_connecting">Connecting…</string>
+    <string name="cross_control_online">Online on local network</string>
+    <string name="cross_control_pair_required">Pair in Cross Control Settings</string>
 </resources>

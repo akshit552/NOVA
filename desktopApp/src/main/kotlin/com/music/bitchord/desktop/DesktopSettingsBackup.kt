@@ -23,7 +23,6 @@ internal object DesktopSettingsBackup {
         "lastfm_session_key",
         "lastfm_username",
         "listenbrainz_token",
-        "discord_token",
         "spotify_cookie",
         "connect_host_id",
         "connect_paired_clients",
@@ -34,7 +33,6 @@ internal object DesktopSettingsBackup {
         "google_cookie_",
         "first_run_install_v2_",
         "connect_",
-        "drive_backup_",
     )
 
     @Serializable

@@ -5,11 +5,11 @@
     <string name="download_channel_description">Lagu yang sedang disimpan ke folder Musik Anda</string>
     <string name="download_notification_title">Mengunduh</string>
     <string name="download_notification_starting">Memulai</string>
-    <string name="download_notification_queued">%1$s · %2$d lagi dalam antrean</string>
+    <string name="download_notification_queued">%1$s Â· %2$d lagi dalam antrean</string>
     <string name="upload_channel_name">Unggahan</string>
     <string name="upload_channel_description">Lagu yang sedang dikirim ke server WebDAV kamu</string>
     <string name="upload_notification_title">Mengunggah</string>
-    <string name="upload_notification_queued">%1$s · %2$d lagi dalam antrean</string>
+    <string name="upload_notification_queued">%1$s Â· %2$d lagi dalam antrean</string>
     <plurals name="uploading_song_count">
         <item quantity="other">Mengunggah %1$d lagu</item>
     </plurals>
@@ -64,8 +64,8 @@
     <string name="recent_searches">Pencarian terbaru</string>
     <string name="clear">Hapus</string>
     <string name="search_hint">Artis, Lagu, Lirik, dan Lainnya</string>
-    <string name="recent_search_edit">Edit “%1$s”</string>
-    <string name="recent_search_remove">Hapus “%1$s” dari pencarian terbaru</string>
+    <string name="recent_search_edit">Edit â€œ%1$sâ€</string>
+    <string name="recent_search_remove">Hapus â€œ%1$sâ€ dari pencarian terbaru</string>
     <string name="storage_required_save">Akses penyimpanan diperlukan untuk menyimpan lagu</string>
     <string name="storage_required_read">Izin penyimpanan diperlukan untuk membaca file audio lokal</string>
     <string name="sharing_coming_soon">Fitur berbagi akan segera hadir</string>
@@ -81,11 +81,10 @@
     <string name="add_module_source">Tambahkan sumber modul</string>
     <string name="remove_source">Hapus sumber ini</string>
     <string name="test">Uji</string>
-    <string name="testing">Menguji…</string>
+    <string name="testing">Mengujiâ€¦</string>
     <string name="connected">Terhubung</string>
     <string name="account_integrations">Akun &amp; integrasi</string>
     <string name="account_scrobbling">Akun &amp; scrobbling</string>
-    <string name="rich_presence">Rich presence</string>
     <string name="scrobbling">Scrobbling</string>
     <string name="now_playing">Sedang diputar</string>
     <string name="selected">Dipilih</string>
@@ -100,7 +99,7 @@
     <string name="update_available">Pembaruan tersedia: v%1$s</string>
     <string name="software_update">Pembaruan Perangkat Lunak</string>
     <string name="update_available_body">Nova %1$s tersedia untuk diunduh.</string>
-    <string name="update_downloading_body">Mengunduh Nova %1$s…</string>
+    <string name="update_downloading_body">Mengunduh Nova %1$sâ€¦</string>
     <string name="update_ready_body">Nova %1$s siap dipasang.</string>
     <string name="update_failed_body">Gagal mengunduh Nova %1$s.</string>
     <string name="download_now">Unduh Sekarang</string>
@@ -110,18 +109,17 @@
     <string name="try_again">Coba Lagi</string>
     <string name="open_releases_page">Buka Halaman Rilis</string>
     <string name="whats_new">Yang baru</string>
-    <string name="log_copied">Log disalin · %1$d baris</string>
+    <string name="log_copied">Log disalin Â· %1$d baris</string>
     <string name="sign_in_youtube_music">Masuk ke YouTube Music</string>
-    <string name="sign_in_discord">Masuk ke Discord</string>
     <string name="personalized_recommendations">Dapatkan rekomendasi yang dipersonalisasi</string>
     <string name="play_next">Putar berikutnya</string>
     <string name="queue">Antrean</string>
     <string name="source_setup_required">Ketuk untuk menyelesaikan pengaturan</string>
-    <string name="source_unreachable">Tidak dapat dijangkau sekarang · %1$s</string>
-    <string name="checking">Memeriksa…</string>
+    <string name="source_unreachable">Tidak dapat dijangkau sekarang Â· %1$s</string>
+    <string name="checking">Memeriksaâ€¦</string>
     <string name="failed">Gagal</string>
-    <string name="widget_square_label">Sedang diputar 2×2</string>
-    <string name="widget_wide_label">Sedang diputar 4×2</string>
+    <string name="widget_square_label">Sedang diputar 2Ã—2</string>
+    <string name="widget_wide_label">Sedang diputar 4Ã—2</string>
     <string name="widget_square_description">Sampul album dengan kontrol pemutaran, berbentuk persegi.</string>
     <string name="widget_wide_description">Sampul album dengan judul lagu dan kontrol pemutaran, selebar layar.</string>
     <string name="widget_play">Putar</string>
@@ -133,14 +131,14 @@
     <string name="widget_open_bitchord">Buka Nova</string>
     <string name="widget_preview_title">Judul lagu</string>
     <string name="widget_preview_artist">Artis</string>
-    <string name="widget_pill_label">Sedang diputar 4×1</string>
+    <string name="widget_pill_label">Sedang diputar 4Ã—1</string>
     <string name="widget_pill_description">Lagu dengan Suka, Acak, dan kontrol pemutaran dalam satu baris.</string>
     <string name="widget_preview_pill">Judul lagu - Artis</string>
     <string name="download_quality">Kualitas unduhan</string>
     <string name="download_wifi_only">Unduh hanya lewat Wi-Fi</string>
     <string name="spatial_audio">Audio spasial</string>
     <string name="spatial_audio_subtitle">Melebarkan trek stereo untuk pengalaman yang lebih imersif</string>
-    <string name="spatial_audio_atmos_subtitle">Dijeda untuk lagu ini — Dolby Atmos sudah spasial</string>
+    <string name="spatial_audio_atmos_subtitle">Dijeda untuk lagu ini â€” Dolby Atmos sudah spasial</string>
     <string name="animated_cover_cellular">Putar sampul animasi lewat data seluler</string>
     <string name="replay">Replay</string>
     <string name="replay_subtitle">Lagu, artis, album, dan genre teratas Anda</string>
@@ -221,7 +219,7 @@
     <string name="hide_volume_bar">Sembunyikan bilah volume</string>
     <string name="hide_volume_bar_subtitle">Menghapus penggeser volume dari pemutar utama</string>
     <string name="hide_song_status">Sembunyikan status lagu</string>
-    <string name="hide_song_status_subtitle">Menyembunyikan teks “Diputar dari” atau “Diputar oleh” di pemutar utama</string>
+    <string name="hide_song_status_subtitle">Menyembunyikan teks â€œDiputar dariâ€ atau â€œDiputar olehâ€ di pemutar utama</string>
     <string name="off">Nonaktif</string>
     <string name="low">Rendah</string>
     <string name="medium">Sedang</string>
@@ -275,18 +273,6 @@
     <string name="customize_card_subtitle">Status, teks, dan kedua tombol</string>
     <string name="delete">Hapus</string>
     <string name="disconnect">Putuskan</string>
-    <string name="discord">Discord</string>
-    <string name="discord_account">Akun Discord</string>
-    <string name="discord_button_variables">{song_name}, {artist_name}, dan {album_name} akan digantikan dengan trek yang sedang diputar.</string>
-    <string name="discord_buttons_footer">{song_name}, {artist_name}, dan {album_name} akan digantikan dengan trek tersebut. Tombol pertama membuka lagu di YouTube Music dan tombol kedua membuka proyek ini.</string>
-    <string name="discord_presence_footer">Kartu diperbarui saat trek, posisi, atau status pemutaran berubah. Kartu akan hilang saat pemutaran berhenti.</string>
-    <string name="discord_show_audio_quality">Tampilkan kualitas audio</string>
-    <string name="discord_show_audio_quality_subtitle">Spesifikasi Hi-Res, lossless, dan Dolby di kartu status</string>
-    <string name="discord_sign_in_footer">Masuk akan membuka halaman login Discord. Tidak ada yang diketik ke Nova.</string>
-    <string name="discord_token">Token Discord</string>
-    <string name="discord_token_description">Tempel token akun Discord Anda. Token ini tetap terenkripsi di perangkat ini dan hanya dikirim ke Discord.</string>
-    <string name="discord_token_rejected">Discord menolak token tersebut.</string>
-    <string name="discord_token_warning">Discord tidak menyediakan API yang memungkinkan aplikasi mengatur presence Anda, sehingga fitur ini masuk sebagai akun Anda dan menggunakan protokol Discord. Token Anda tetap terenkripsi di perangkat ini dan hanya dikirim ke Discord. Token ini memberikan akses ke seluruh akun Anda, dan otomatisasi akun melanggar ketentuan layanan Discord. Gunakan hanya jika Anda menerima risiko ini.</string>
     <string name="dislike">Tidak suka</string>
     <string name="done">Selesai</string>
     <string name="download">Unduh</string>
@@ -313,9 +299,9 @@
     <string name="pinned_playlist_limit">Hanya %1$d playlist yang dapat disematkan</string>
     <string name="downloaded_playlist">Playlist yang diunduh</string>
     <string name="library_sign_in_description">Masuk ke akun Google Anda untuk melihat lagu yang disukai, playlist, dan riwayat YouTube Music Anda.</string>
-    <string name="downloads_progress">Unduhan · %1$d%%</string>
-    <string name="downloads_finished">Unduhan · selesai</string>
-    <string name="downloading_progress">Mengunduh · %1$d%%</string>
+    <string name="downloads_progress">Unduhan Â· %1$d%%</string>
+    <string name="downloads_finished">Unduhan Â· selesai</string>
+    <string name="downloading_progress">Mengunduh Â· %1$d%%</string>
     <string name="starting">Memulai</string>
     <string name="saved_to_bitchord_folder">Disimpan ke Music/Nova</string>
     <string name="nothing_downloading">Tidak ada yang sedang diunduh</string>
@@ -332,7 +318,7 @@
     <string name="something_went_wrong">Terjadi kesalahan</string>
     <string name="unknown_artist">Artis tidak dikenal</string>
     <plurals name="downloads_failed_count">
-        <item quantity="other">Unduhan · %1$d gagal</item>
+        <item quantity="other">Unduhan Â· %1$d gagal</item>
     </plurals>
     <plurals name="download_waiting_count">
         <item quantity="other">%1$d menunggu</item>
@@ -350,7 +336,7 @@
     <string name="who_can_see_it">Siapa yang dapat melihatnya</string>
     <string name="about_artist">Tentang artis</string>
     <string name="about_album">Tentang album</string>
-    <string name="nothing_matches">Tidak ada yang cocok dengan “%1$s”</string>
+    <string name="nothing_matches">Tidak ada yang cocok dengan â€œ%1$sâ€</string>
     <string name="close_search">Tutup pencarian</string>
     <string name="less">Lebih sedikit</string>
     <string name="song_count_with_minutes">%1$s, %2$d menit</string>
@@ -366,7 +352,7 @@
         <item quantity="other">%1$d lagu ditambahkan ke antrean</item>
     </plurals>
     <plurals name="log_copied_line_count">
-        <item quantity="other">Log disalin · %1$d baris</item>
+        <item quantity="other">Log disalin Â· %1$d baris</item>
     </plurals>
     <string name="integrate_spotify_canvas">Siapkan Spotify Canvas</string>
     <string name="lastfm_login">Login Last.fm</string>
@@ -400,8 +386,8 @@
     <string name="preview">Pratinjau</string>
     <string name="prioritize_syllable_lyrics">Prioritaskan lirik per suku kata</string>
     <string name="prioritize_syllable_lyrics_subtitle">Terus mencari melebihi kecocokan tersinkron per baris untuk mendapatkan lirik kata demi kata</string>
-    <string name="quality_hourly">%1$s · %2$s</string>
-    <string name="quality_per_track">%1$s · %2$s per trek</string>
+    <string name="quality_hourly">%1$s Â· %2$s</string>
+    <string name="quality_per_track">%1$s Â· %2$s per trek</string>
     <string name="queued">Dalam antrean</string>
     <string name="remove">Hapus</string>
     <string name="remove_from_liked">Hapus dari Musik yang Disukai</string>
@@ -412,7 +398,6 @@
     <string name="playlist_reordered">Urutan playlist disimpan</string>
     <string name="save_order">Simpan</string>
     <string name="reset_to_default">Setel ulang ke default</string>
-    <string name="rich_presence_footer">Tampilkan apa yang sedang Anda putar di profil Discord Anda.</string>
     <string name="save_name">Simpan nama</string>
     <string name="saved_to_downloads">Disimpan ke Unduhan</string>
     <string name="saved_to_youtube_music_account">Disimpan ke akun YouTube Music Anda</string>
@@ -431,7 +416,7 @@
     <string name="sharing_listens">Membagikan yang Anda dengarkan</string>
     <string name="show_what_playing">Tampilkan apa yang sedang saya putar</string>
     <string name="signed_in_as">Masuk sebagai %1$s</string>
-    <string name="signing_in">Sedang masuk…</string>
+    <string name="signing_in">Sedang masukâ€¦</string>
     <string name="sleep_timer">Timer tidur</string>
     <string name="sources_no_lossless">Tidak ada sumber aktif yang dapat menyediakan audio lossless. Tambahkan modul kustom untuk memutar file lossless yang tersedia tanpa transcoding.</string>
     <string name="sources_order_footer">Jika suatu sumber tidak memiliki trek atau tidak dapat dijangkau, Nova mencoba sumber berikutnya. Sumber di atas YouTube dapat menggantikan rekamannya saat menghasilkan versi yang lebih baik.</string>
@@ -465,7 +450,6 @@
     <string name="subscribers">%1$s pelanggan</string>
     <string name="tap_to_connect">Ketuk untuk menghubungkan</string>
     <string name="tap_to_sign_in">Ketuk untuk masuk</string>
-    <string name="tap_to_sign_in_discord">Ketuk untuk masuk dengan Discord</string>
     <string name="token">Token</string>
     <string name="turn_off_timer">Matikan timer</string>
     <string name="undo_dislike">Batalkan tidak suka</string>
@@ -570,24 +554,24 @@
     <string name="webdav_subtitle">Musik di server kamu</string>
     <string name="webdav_not_configured">Hubungkan server di Sumber</string>
     <string name="webdav_empty">Tidak ada file audio di server WebDAV. Periksa URL di Setelan.</string>
-    <string name="webdav_description">Arahkan Nova ke folder musik WebDAV — direktori Musik Nextcloud kamu atau server apa pun yang mendukung WebDAV.</string>
+    <string name="webdav_description">Arahkan Nova ke folder musik WebDAV â€” direktori Musik Nextcloud kamu atau server apa pun yang mendukung WebDAV.</string>
     <string name="webdav_server_url">URL server</string>
     <string name="webdav_server_url_hint">https://cloud.example.com/remote.php/dav/files/user/Music</string>
     <string name="webdav_disconnect">Putuskan</string>
     <string name="webdav_test_failed">Tidak bisa dijangkau: %1$s</string>
     <string name="upload_to_webdav">Unggah ke WebDAV</string>
-    <string name="webdav_conflict_title">“%1$s” sudah ada di server</string>
+    <string name="webdav_conflict_title">â€œ%1$sâ€ sudah ada di server</string>
     <string name="webdav_conflict_message">Timpa, atau simpan kedua salinan?</string>
     <string name="webdav_overwrite">Timpa</string>
     <string name="webdav_keep_both">Simpan keduanya</string>
     <string name="webdav_skip">Lewati</string>
     <string name="webdav_apply_to_all">Terapkan ke semua</string>
-    <string name="webdav_upload_summary">%1$d terunggah · %2$d dilewati · %3$d gagal</string>
+    <string name="webdav_upload_summary">%1$d terunggah Â· %2$d dilewati Â· %3$d gagal</string>
     <string name="smb">SMB</string>
     <string name="smb_subtitle">Musik di folder berbagi</string>
     <string name="smb_not_configured">Hubungkan folder berbagi di Sumber</string>
     <string name="smb_empty">Tidak ada file audio di folder berbagi SMB. Periksa server di Sumber.</string>
-    <string name="smb_description">Arahkan Nova ke folder musik bersama — NAS atau folder berbagi Windows lewat SMB.</string>
+    <string name="smb_description">Arahkan Nova ke folder musik bersama â€” NAS atau folder berbagi Windows lewat SMB.</string>
     <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
     <string name="smb_share_hint">Nama share, mis. Music</string>
     <string name="smb_folder_hint">Folder (opsional)</string>
@@ -602,10 +586,10 @@
     <string name="downloading">Mengunduh</string>
     <string name="delete_playlist">Hapus playlist</string>
     <string name="delete_download">Hapus unduhan</string>
-    <string name="delete_playlist_confirmation">Hapus “%1$s”? Ketuk lagi untuk konfirmasi.</string>
-    <string name="delete_download_confirmation">Hapus “%1$s” dari perangkat ini? Ketuk lagi untuk konfirmasi.</string>
+    <string name="delete_playlist_confirmation">Hapus â€œ%1$sâ€? Ketuk lagi untuk konfirmasi.</string>
+    <string name="delete_download_confirmation">Hapus â€œ%1$sâ€ dari perangkat ini? Ketuk lagi untuk konfirmasi.</string>
     <string name="running">Berjalan</string>
-    <string name="version_alignment_status">%1$s · %2$s</string>
+    <string name="version_alignment_status">%1$s Â· %2$s</string>
     <string name="version_cut_not_fetched">belum diambil</string>
     <string name="version_cut_fetching">mengambil</string>
     <string name="version_cut_measuring">menganalisis</string>
@@ -643,13 +627,13 @@
     <!-- Listen together -->
     <string name="listen_together">Dengar bersama</string>
     <string name="listen_together_subtitle">Bagikan kode dan putar musik yang sama, serempak</string>
-    <string name="listen_together_in_party">Dalam pesta · %1$s</string>
+    <string name="listen_together_in_party">Dalam pesta Â· %1$s</string>
     <string name="listen_together_sign_in_footer">Mendengar bersama butuh akun, supaya semua orang di pesta bisa lihat siapa saja yang ikut.</string>
     <string name="listen_together_server">Server pesta</string>
-    <string name="listen_together_server_online">Online · %1$d ms</string>
-    <string name="listen_together_server_online_fallback">Online (cadangan bawaan) · %1$d ms</string>
+    <string name="listen_together_server_online">Online Â· %1$d ms</string>
+    <string name="listen_together_server_online_fallback">Online (cadangan bawaan) Â· %1$d ms</string>
     <string name="listen_together_server_offline">Sedang tidak bisa dihubungi</string>
-    <string name="listen_together_server_checking">Memeriksa…</string>
+    <string name="listen_together_server_checking">Memeriksaâ€¦</string>
     <string name="listen_together_server_unknown">Ketuk untuk memeriksa</string>
     <string name="listen_together_custom_server">Pakai server sendiri</string>
     <string name="listen_together_custom_server_footer">Biarkan kosong untuk memakai server bawaan. Kalau kamu menjalankan salinan sendiri, semua orang di pesta harus diarahkan ke server yang sama.</string>
@@ -663,11 +647,11 @@
     <string name="listen_together_profile">Profil pestamu</string>
     <string name="listen_together_nickname_hint">Nama panggilan untuk pesta ini</string>
     <string name="listen_together_party_size">Ukuran pesta</string>
-    <string name="listen_together_party_size_subtitle">Pilih 2–10 pendengar</string>
+    <string name="listen_together_party_size_subtitle">Pilih 2â€“10 pendengar</string>
     <string name="listen_together_host_controls">Hanya kamu yang bisa mengubah kapasitas atau mengeluarkan pendengar</string>
     <string name="listen_together_remove">Keluarkan</string>
     <string name="listen_together_activity">Aktivitas terbaru</string>
-    <string name="listen_together_activity_footer">Hanya sesi ini · terbaru dulu · hingga 100 aksi</string>
+    <string name="listen_together_activity_footer">Hanya sesi ini Â· terbaru dulu Â· hingga 100 aksi</string>
     <string name="listen_together_activity_played">Memulai pemutaran</string>
     <string name="listen_together_activity_paused">Menjeda pemutaran</string>
     <string name="listen_together_activity_seeked">Menggeser posisi lagu</string>
@@ -684,23 +668,23 @@
     <string name="listen_together_join_action">Ikut</string>
     <string name="listen_together_code_hint">Enam huruf atau angka</string>
     <string name="listen_together_code">Kode pesta</string>
-    <string name="listen_together_code_footer">Bacakan atau kirimkan. Huruf O dan I tidak dipakai, jadi “o” selalu berarti nol.</string>
+    <string name="listen_together_code_footer">Bacakan atau kirimkan. Huruf O dan I tidak dipakai, jadi â€œoâ€ selalu berarti nol.</string>
     <string name="copy_code">Salin kode</string>
-    <string name="listen_together_share_text">Dengarkan bareng aku di Nova — kode pesta %1$s</string>
+    <string name="listen_together_share_text">Dengarkan bareng aku di Nova â€” kode pesta %1$s</string>
     <string name="listen_together_now_playing">Sedang diputar</string>
     <string name="listen_together_nothing_playing">Belum ada yang diputar</string>
-    <string name="listen_together_listening">Mendengarkan · %1$d dari %2$d</string>
+    <string name="listen_together_listening">Mendengarkan Â· %1$d dari %2$d</string>
     <string name="listen_together_members_footer">Satu pesta menampung %1$d perangkat. Siapa pun di dalamnya bisa mengatur musik.</string>
     <string name="listen_together_you">Kamu</string>
     <string name="listen_together_host">Tuan rumah</string>
-    <string name="listen_together_away">Sedang menjauh — tempatnya ditahan</string>
+    <string name="listen_together_away">Sedang menjauh â€” tempatnya ditahan</string>
     <string name="listen_together_landing_title">Mulai pesta</string>
     <string name="listen_together_landing_subtitle">Karena musik lebih seru didengar bersama. Ajak teman mendengarkan dan menambahkan lagu secara langsung, di mana pun mereka berada.</string>
     <string name="listen_together_create_action">Buat pesta</string>
     <string name="listen_together_join_existing">Ikut yang sudah ada</string>
     <string name="listen_together_create_sheet_subtitle">Pilih bagaimana kamu tampil, dan berapa orang yang bisa ikut.</string>
-    <string name="listen_together_creating">Membuat…</string>
-    <string name="listen_together_joining">Bergabung…</string>
+    <string name="listen_together_creating">Membuatâ€¦</string>
+    <string name="listen_together_joining">Bergabungâ€¦</string>
     <string name="listen_together_full">Pesta ini sudah penuh</string>
     <string name="listen_together_join_question">Ikut pesta %1$s?</string>
     <string name="listen_together_join_question_unnamed">Ikut pesta ini?</string>
@@ -716,9 +700,9 @@
     <string name="listen_together_host_only_notice">Hanya host yang bisa mengatur musik</string>
     <string name="listen_together_leave">Keluar dari pesta</string>
     <string name="listen_together_leave_subtitle">Yang lain tetap mendengarkan</string>
-    <string name="listen_together_reconnecting">Menyambung ulang…</string>
-    <string name="listen_together_syncing_clock">Mengukur jam…</string>
-    <string name="listen_together_in_sync">Sinkron · %1$d ms bolak-balik</string>
+    <string name="listen_together_reconnecting">Menyambung ulangâ€¦</string>
+    <string name="listen_together_syncing_clock">Mengukur jamâ€¦</string>
+    <string name="listen_together_in_sync">Sinkron Â· %1$d ms bolak-balik</string>
     <string name="listen_together_custom_server_dialog_title">Ikut pesta di server kustom?</string>
     <string name="listen_together_custom_server_dialog_message">Pesta ini di-host di server eksternal:\n\n%1$s\n\nMau mengganti server pesta dan ikut pesta %2$s?</string>
     <string name="listen_together_custom_server_switch_and_join">Ganti &amp; Ikut</string>
@@ -727,7 +711,7 @@
     <string name="listen_together_switch_failed_stayed_in_party">Gagal ikut pesta: %1$s. Tetap di pesta %2$s.</string>
     <string name="listen_together_switch_failed">Gagal ikut pesta: %1$s.</string>
     <string name="listen_together_ping">%1$d ms</string>
-    <string name="listen_together_server_offline_dash">—</string>
+    <string name="listen_together_server_offline_dash">â€”</string>
     <string name="listen_together_invalid_server_url">URL server tidak valid. Masukkan alamat yang valid (mis. https://your-server.com)</string>
     <string name="listen_together_err_whitespace">URL server tidak boleh berisi spasi</string>
     <string name="listen_together_err_invalid_path">URL server berisi path yang tidak valid</string>
@@ -737,10 +721,10 @@
     <string name="listen_together_err_invalid_port">Port server harus antara 1 dan 65535</string>
     <string name="listen_together_custom_server_connected">Terhubung ke server kustom</string>
     <string name="listen_together_custom_server_unreachable_fallback">Server kustom tidak terjangkau. Memakai server cadangan bawaan.</string>
-    <string name="listen_together_status_custom_online">Terhubung ke server kustom · %1$d ms</string>
-    <string name="listen_together_status_custom_fallback">Server kustom tidak terjangkau · Memakai cadangan bawaan (%1$d ms)</string>
+    <string name="listen_together_status_custom_online">Terhubung ke server kustom Â· %1$d ms</string>
+    <string name="listen_together_status_custom_fallback">Server kustom tidak terjangkau Â· Memakai cadangan bawaan (%1$d ms)</string>
     <string name="listen_together_status_all_offline">Server kustom dan server bawaan sama-sama offline</string>
-    <string name="listen_together_top_bar_fallback">Cadangan · %1$s</string>
+    <string name="listen_together_top_bar_fallback">Cadangan Â· %1$s</string>
 
     <string name="vietnamese">Vietnam</string>
 
@@ -761,21 +745,21 @@
 
     <string name="add_addon_detail">Arahkan Nova ke server addon yang Anda miliki atau bagikan tautan</string>
 
-    <string name="addon_url_description">Tempel URL addon — direktori utama atau manifest.json.</string>
+    <string name="addon_url_description">Tempel URL addon â€” direktori utama atau manifest.json.</string>
 
     <string name="advanced_options">Opsi lanjutan</string>
 
     <string name="automix_mode_balanced">Seimbang</string>
 
-    <string name="automix_mode_balanced_subtitle">2 thread · keseimbangan kecepatan dan baterai yang disarankan</string>
+    <string name="automix_mode_balanced_subtitle">2 thread Â· keseimbangan kecepatan dan baterai yang disarankan</string>
 
     <string name="automix_mode_efficient">Efisien</string>
 
-    <string name="automix_mode_efficient_subtitle">1 thread · panas dan penggunaan baterai terendah</string>
+    <string name="automix_mode_efficient_subtitle">1 thread Â· panas dan penggunaan baterai terendah</string>
 
     <string name="automix_mode_performance">Performa</string>
 
-    <string name="automix_mode_performance_subtitle">4 thread · analisis tercepat · penggunaan baterai lebih tinggi</string>
+    <string name="automix_mode_performance_subtitle">4 thread Â· analisis tercepat Â· penggunaan baterai lebih tinggi</string>
 
 
     <string name="automix_performance">Performa Automix</string>
@@ -796,7 +780,7 @@
 
     <string name="card_views_format">%1$s tayangan</string>
 
-    <string name="channel_session_unavailable">Belum ada sesi di sini — buka YouTube Music terlebih dahulu</string>
+    <string name="channel_session_unavailable">Belum ada sesi di sini â€” buka YouTube Music terlebih dahulu</string>
 
     <string name="channel_switch_instructions">Beralih dengan avatar, lalu ketuk Gunakan channel ini</string>
 
@@ -807,7 +791,7 @@
     <string name="convert_to_audio">Konversi ke audio</string>
     <string name="convert_to_video">Ubah ke video</string>
 
-    <string name="converting_to_audio">Mengonversi ke audio…</string>
+    <string name="converting_to_audio">Mengonversi ke audioâ€¦</string>
 
     <string name="current_account">Akun saat ini</string>
 
@@ -859,7 +843,7 @@
     <string name="pipeline_loudness_gain">Gain</string>
     <string name="pipeline_loudness_measured">Terukur</string>
     <string name="pipeline_bit_exact">Bit-exact</string>
-    <string name="loudness_measuring">Mengukur…</string>
+    <string name="loudness_measuring">Mengukurâ€¦</string>
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
 
@@ -965,7 +949,7 @@
 
     <string name="source_already_added">Sudah ditambahkan sebagai %1$s</string>
 
-    <string name="source_skipped_by_quality">Tidak digunakan pada %1$s · kualitas diatur ke %2$s</string>
+    <string name="source_skipped_by_quality">Tidak digunakan pada %1$s Â· kualitas diatur ke %2$s</string>
 
     <string name="source_unrecognised">Nova tidak mengenali tautan tersebut</string>
 
@@ -1030,7 +1014,7 @@
 
     <string name="settings_search_hint">Search settings</string>
 
-    <string name="settings_search_empty">No settings match “%1$s”</string>
+    <string name="settings_search_empty">No settings match â€œ%1$sâ€</string>
 
     <string name="prefer_music_only">Prefer music-only version</string>
 
@@ -1134,9 +1118,9 @@
     <string name="audio_pipeline">Audio Pipeline</string>
     <string name="cast_dialog_title">Cast</string>
     <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
+    <string name="cast_searching">Looking for devicesâ€¦</string>
     <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
+    <string name="cast_device_connecting">Connectingâ€¦</string>
     <string name="cast_device_connected">Casting</string>
     <string name="cast_stop">Stop casting</string>
     <string name="cast_track_unsupported">This track can\'t be cast</string>
@@ -1206,11 +1190,9 @@
 
     <string name="paxsenix_api_key">PaxSenix API key</string>
 
-    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
+    <string name="paxsenix_api_key_configured">PaxSenix API key â€” configured</string>
 
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
-
-
+    <string name="paxsenix_api_key_missing">PaxSenix API key â€” optional, not configured</string>
 
 
 
@@ -1220,9 +1202,11 @@
 
 
 
-    <string name="source_needs_lossless_output">Perlu output lossless · gunakan perangkat yang mendukung lossless</string>
-    <string name="source_needs_lossless_bt_codec">Perlu output lossless · Bluetooth memakai %1$s; gunakan perangkat yang mendukung lossless</string>
-    <string name="source_needs_lossless_bt_unknown">Perlu output lossless · codec Bluetooth yang dipakai tidak bisa diketahui</string>
+
+
+    <string name="source_needs_lossless_output">Perlu output lossless Â· gunakan perangkat yang mendukung lossless</string>
+    <string name="source_needs_lossless_bt_codec">Perlu output lossless Â· Bluetooth memakai %1$s; gunakan perangkat yang mendukung lossless</string>
+    <string name="source_needs_lossless_bt_unknown">Perlu output lossless Â· codec Bluetooth yang dipakai tidak bisa diketahui</string>
     <string name="source_downloads_off">Hanya streaming</string>
     <string name="lossless_output_permission">Periksa codec Bluetooth</string>
     <string name="lossless_output_permission_detail">Izinkan Perangkat di sekitar agar headphone LDAC atau LHDC bisa membuka addon lossless</string>
@@ -1237,9 +1221,9 @@
     <string name="clear_song_cache_warning">Semua lagu dalam cache akan dihapus dan folder lagu dalam cache akan dikosongkan. Lagu akan di-streaming lagi saat diputar berikutnya.</string>
     <string name="import_spotify">Impor dari Spotify</string>
     <string name="import_spotify_subtitle">Dari tautan playlist</string>
-    <string name="local_playlist_subtitle">%1$d lagu · Di perangkat ini</string>
+    <string name="local_playlist_subtitle">%1$d lagu Â· Di perangkat ini</string>
     <string name="lossless_output_permission_denied">Izin perangkat terdekat nonaktif</string>
-    <string name="lossless_output_permission_denied_detail">Ketuk untuk membuka Pengaturan dan mengizinkan perangkat terdekat — tanpa itu codec Bluetooth Anda tidak bisa dibaca</string>
+    <string name="lossless_output_permission_denied_detail">Ketuk untuk membuka Pengaturan dan mengizinkan perangkat terdekat â€” tanpa itu codec Bluetooth Anda tidak bisa dibaca</string>
     <string name="recent_album">Album Terbaru</string>
     <string name="recent_ep">EP Terbaru</string>
     <string name="recent_single">Single Terbaru</string>
@@ -1251,13 +1235,13 @@
     <string name="spotify_import_button">Impor</string>
     <string name="spotify_import_description">Tempelkan tautan playlist publik. Lagu dicocokkan di YouTube Music.</string>
     <string name="spotify_import_description_local">Tempelkan tautan playlist publik. Lagu dicocokkan di YouTube Music dan disimpan di perangkat ini.</string>
-    <string name="spotify_import_done">‘%1$s’ diimpor</string>
+    <string name="spotify_import_done">â€˜%1$sâ€™ diimpor</string>
     <string name="spotify_import_empty_playlist">Tidak ada lagu di playlist ini</string>
     <string name="spotify_import_failed">Gagal mengimpor playlist: %1$s</string>
-    <string name="spotify_import_fetching">Membaca playlist Spotify…</string>
-    <string name="spotify_import_hint">open.spotify.com/playlist/…</string>
+    <string name="spotify_import_fetching">Membaca playlist Spotifyâ€¦</string>
+    <string name="spotify_import_hint">open.spotify.com/playlist/â€¦</string>
     <string name="spotify_import_invalid">Itu bukan tautan playlist Spotify.</string>
-    <string name="spotify_import_local_fallback">Tidak bisa dibuat di YouTube Music, jadi ‘%1$s’ disimpan di perangkat ini.</string>
+    <string name="spotify_import_local_fallback">Tidak bisa dibuat di YouTube Music, jadi â€˜%1$sâ€™ disimpan di perangkat ini.</string>
     <string name="spotify_import_matching">Mencocokkan lagu %1$d dari %2$d</string>
     <string name="spotify_import_none">Tidak ada lagu itu yang ditemukan di YouTube Music.</string>
     <string name="spotify_import_title">Impor playlist Spotify</string>
@@ -1268,8 +1252,8 @@
     <string name="font">Font</string>
     <string name="font_default">Default</string>
     <string name="font_legacy">Lama</string>
-    <string name="font_default_subtitle">SF Pro Display · Ketebalan Apple Music</string>
-    <string name="font_legacy_subtitle">SF Pro Display · Ketebalan tebal asli</string>
+    <string name="font_default_subtitle">SF Pro Display Â· Ketebalan Apple Music</string>
+    <string name="font_legacy_subtitle">SF Pro Display Â· Ketebalan tebal asli</string>
     <string name="font_footer">Lama mengembalikan huruf yang lebih tebal dan rapat yang dipakai aplikasi sebelum disamakan dengan Apple Music.</string>
     <string name="your_name">Nama Anda</string>
     <string name="your_name_subtitle_empty">Ketuk untuk memasukkan nama Anda untuk sapaan Beranda</string>
@@ -1292,4 +1276,9 @@ akun YouTube Anda</string>
     <string name="onboarding_sign_in_google">Masuk dengan Google</string>
     <string name="onboarding_skip_sign_in">Lewati masuk</string>
     <string name="onboarding_back">Kembali</string>
+    <string name="cross_control_settings">Setelan Cross Control</string>
+    <string name="cross_control_subtitle_off">Kontrol jarak jauh jaringan lokal nonaktif</string>
+    <string name="cross_control_subtitle_connected">Memutar di %1$s</string>
+    <string name="cross_control_subtitle_listening">Siap di %1$s</string>
+    <string name="cross_control_subtitle_ready">Putar di PC atau izinkan kontrol PC melalui LAN</string>
 </resources>

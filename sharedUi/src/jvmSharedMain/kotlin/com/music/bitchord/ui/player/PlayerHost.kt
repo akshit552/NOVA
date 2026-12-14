@@ -155,6 +155,18 @@ interface PlayerHost {
     /** Casting to a network receiver. Absent, and so never drawn, where the platform has none. */
     val castState: StateFlow<CastUi> get() = NoCast
 
+    /** Cross Control (LAN PC <-> Android remote playback / control). Absent where unsupported. */
+    val crossControlState: StateFlow<CrossControlUi> get() = NoCrossControl
+
+    /** Starts active LAN discovery while the audio output drawer is open; returns a stop callback. */
+    fun discoverCrossControl(): () -> Unit = {}
+
+    fun connectCrossControl(deviceId: String) = Unit
+
+    fun disconnectCrossControl(resumeHere: Boolean = true) = Unit
+
+    fun openCrossControlSettings() = Unit
+
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable
     fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) = Unit
@@ -174,6 +186,7 @@ interface PlayerHost {
 }
 
 private val NoCast = MutableStateFlow(CastUi())
+private val NoCrossControl = MutableStateFlow(CrossControlUi())
 
 private val DefaultHideStatusBar = MutableStateFlow(false)
 private val DefaultPlayerLayout = MutableStateFlow(PlayerLayout.CLASSIC)
@@ -246,6 +259,26 @@ data class CastUi(
     /** The receiver the music is on now, or null when it is on this device. */
     val connectedName: String? = null,
     val connecting: Boolean = false,
+)
+
+/** A desktop peer visible in the audio output drawer for Cross Control. */
+data class CrossControlDeviceUi(
+    val id: String,
+    val name: String,
+    val address: String? = null,
+    val paired: Boolean = false,
+    val online: Boolean = false,
+    val connecting: Boolean = false,
+    val connected: Boolean = false,
+)
+
+/** What the audio output drawer needs to know about Cross Control. */
+data class CrossControlUi(
+    val supported: Boolean = false,
+    val active: Boolean = false,
+    val connectedName: String? = null,
+    val connecting: Boolean = false,
+    val devices: List<CrossControlDeviceUi> = emptyList(),
 )
 
 /** Where the installed [PlayerHost] lives. */

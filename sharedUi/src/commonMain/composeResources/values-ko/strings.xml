@@ -206,4 +206,10 @@
     <string name="import_spotify">Spotify 가져오기</string>
     <string name="import_spotify_subtitle">플레이리스트 링크에서</string>
     <string name="sign_in_with_google">Google로 로그인</string>
+    <string name="cross_control_settings">Cross Control Settings</string>
+    <string name="cross_control_output_subtitle">Pair, play on PC, or share local audio</string>
+    <string name="cross_control_connected">Playing on PC</string>
+    <string name="cross_control_connecting">Connecting...</string>
+    <string name="cross_control_online">Online on local network</string>
+    <string name="cross_control_pair_required">Pair in Cross Control Settings</string>
 </resources>

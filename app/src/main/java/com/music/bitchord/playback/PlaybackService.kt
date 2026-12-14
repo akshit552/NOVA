@@ -52,6 +52,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
+import com.music.bitchord.data.connect.toAndroidConnectSong
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -80,6 +81,16 @@ import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.playback.cast.CastPlayback
 import com.music.bitchord.playback.cast.CastSink
 import com.music.bitchord.playback.cast.CastStream
+import com.music.bitchord.data.connect.AndroidConnectHost
+import com.music.bitchord.data.connect.ConnectPlaybackDelegate
+import com.music.bitchord.data.connect.ConnectPlaybackState
+import com.music.bitchord.data.connect.ConnectProtocol
+import com.music.bitchord.data.connect.ConnectQueueState
+import com.music.bitchord.data.connect.ConnectTrack
+import com.music.bitchord.data.connect.DesktopConnectController
+import com.music.bitchord.data.connect.toConnectTrack
+import com.music.bitchord.playback.connect.CrossControlPlayback
+import com.music.bitchord.playback.connect.CrossControlSink
 import com.music.bitchord.playback.audio.PrecisionAudioSink
 import com.music.bitchord.playback.dsd.DsdExtractorsFactory
 import com.music.bitchord.playback.audio.DirectAudioProbe
@@ -682,6 +693,167 @@ class PlaybackService : MediaLibraryService() {
         say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
     )
 
+    private val crossControlPlayback: CrossControlPlayback by lazy {
+        CrossControlPlayback(
+            scope = scope,
+            localPlayer = { player },
+            onApplyRepeatMode = { mode ->
+                AppSettings.setRepeatMode(mode)
+                player?.repeatMode = mode
+            },
+        )
+    }
+
+    private val connectDelegate: ConnectPlaybackDelegate by lazy {
+        object : ConnectPlaybackDelegate {
+            override fun currentPlaybackState(): ConnectPlaybackState {
+                val p = player
+                val currentItem = p?.currentMediaItem
+                val song = currentItem?.toSong()
+                val durationMs = p?.duration?.takeIf { it > 0L } ?: 0L
+                val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15
+                val curVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: maxVol
+                return ConnectPlaybackState(
+                    queueIndex = p?.currentMediaItemIndex?.takeIf { it in 0 until p.mediaItemCount } ?: -1,
+                    track = song?.toConnectTrack(durationMs),
+                    isPlaying = p?.let { it.playWhenReady && it.playbackState != Player.STATE_ENDED } == true,
+                    isLoading = p?.playbackState == Player.STATE_BUFFERING && p.playWhenReady,
+                    buffering = p?.playbackState == Player.STATE_BUFFERING,
+                    positionMs = p?.currentPosition?.coerceAtLeast(0L) ?: 0L,
+                    anchorMs = System.currentTimeMillis(),
+                    durationMs = durationMs,
+                    volume = (curVol.toFloat() / maxVol).coerceIn(0f, 1f),
+                    repeatMode = CrossControlPlayback.toConnectRepeat(p?.repeatMode ?: Player.REPEAT_MODE_OFF),
+                    shuffle = QueueShuffle.enabled.value,
+                )
+            }
+
+            override fun pauseComplete(): Boolean =
+                player?.let { !it.isPlaying && !it.playWhenReady } ?: true
+
+            override fun currentQueueState(): ConnectQueueState {
+                val p = player ?: return ConnectQueueState(index = -1, items = emptyList())
+                val count = p.mediaItemCount
+                if (count == 0) return ConnectQueueState(index = -1, items = emptyList())
+                val songs = (0 until count).map { p.getMediaItemAt(it).toSong() }
+                val playable = songs.withIndex().filter { it.value.localPath == null && it.value.localUri == null }
+                if (playable.isEmpty()) return ConnectQueueState(index = -1, items = emptyList())
+                val mappedCurrent = playable.indexOfFirst { it.index == p.currentMediaItemIndex }.takeIf { it >= 0 } ?: 0
+                val windowStart = (mappedCurrent - 10).coerceAtLeast(0)
+                val windowEnd = (windowStart + ConnectProtocol.MAX_QUEUE_ITEMS).coerceAtMost(playable.size)
+                val slice = playable.subList(windowStart, windowEnd)
+                val currentId = p.currentMediaItem?.mediaId
+                val currentDur = p.duration.takeIf { it > 0L } ?: 0L
+                val items = slice.map { (_, song) ->
+                    val dur = if (song.videoId == currentId) currentDur else 0L
+                    song.toConnectTrack(dur)
+                }
+                return ConnectQueueState(
+                    index = (mappedCurrent - windowStart).coerceIn(0, items.lastIndex),
+                    items = items,
+                )
+            }
+
+            override fun play() {
+                DesktopConnectController.takeLocalOwnership()
+                player?.play()
+            }
+
+            override fun pause() {
+                player?.pause()
+            }
+
+            override fun togglePlayPause() {
+                DesktopConnectController.takeLocalOwnership()
+                player?.let { if (it.isPlaying) it.pause() else it.play() }
+            }
+
+            override fun seek(positionMs: Long) {
+                player?.seekTo(positionMs.coerceAtLeast(0L))
+            }
+
+            override fun next() {
+                player?.seekToNextMediaItem()
+            }
+
+            override fun previous() {
+                player?.seekToPrevious()
+            }
+
+            override fun setVolume(volume: Float) {
+                val mgr = audioManager ?: return
+                val max = mgr.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val target = kotlin.math.round(volume.coerceIn(0f, 1f) * max).toInt().coerceIn(0, max)
+                mgr.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                AndroidConnectHost.onPlaybackChanged()
+            }
+
+            override fun setRepeat(repeatMode: String) {
+                val mode = CrossControlPlayback.fromConnectRepeat(repeatMode)
+                AppSettings.setRepeatMode(mode)
+                player?.repeatMode = mode
+                AndroidConnectHost.onPlaybackChanged()
+            }
+
+            override fun setShuffle(shuffle: Boolean) {
+                if (QueueShuffle.enabled.value != shuffle) {
+                    player?.let(QueueShuffle::toggle)
+                    refreshCustomLayouts()
+                }
+                AndroidConnectHost.onPlaybackChanged()
+            }
+
+            override fun loadQueue(
+                tracks: List<ConnectTrack>,
+                index: Int,
+                positionMs: Long,
+                play: Boolean,
+                repeatMode: String?,
+            ) {
+                DesktopConnectController.takeLocalOwnership()
+                val p = player ?: return
+                val items = tracks.map { it.toAndroidConnectSong().toMediaItem() }
+                if (items.isEmpty()) return
+                repeatMode?.let {
+                    val mode = CrossControlPlayback.fromConnectRepeat(it)
+                    AppSettings.setRepeatMode(mode)
+                    p.repeatMode = mode
+                }
+                val safeIndex = index.coerceIn(0, items.lastIndex)
+                p.setMediaItems(items, safeIndex, positionMs.coerceAtLeast(0L))
+                p.prepare()
+                if (play) p.play() else p.pause()
+                AndroidConnectHost.onQueueChanged()
+            }
+
+            override fun updateUpcoming(tracks: List<ConnectTrack>) {
+                val p = player ?: return
+                val current = p.currentMediaItemIndex
+                if (current < 0) return
+                val tailCount = p.mediaItemCount - (current + 1)
+                if (tailCount > 0) {
+                    p.removeMediaItems(current + 1, p.mediaItemCount)
+                }
+                val newItems = tracks.map { it.toAndroidConnectSong().toMediaItem() }
+                if (newItems.isNotEmpty()) {
+                    p.addMediaItems(newItems)
+                }
+                AndroidConnectHost.onQueueChanged()
+            }
+
+            override fun jumpTo(videoId: String, index: Int?, positionMs: Long, play: Boolean) {
+                DesktopConnectController.takeLocalOwnership()
+                val p = player ?: return
+                val targetIndex = index?.takeIf { it in 0 until p.mediaItemCount && p.getMediaItemAt(it).mediaId == videoId }
+                    ?: (0 until p.mediaItemCount).firstOrNull { p.getMediaItemAt(it).mediaId == videoId }
+                    ?: return
+                p.seekTo(targetIndex, positionMs.coerceAtLeast(0L))
+                if (play) p.play() else p.pause()
+                AndroidConnectHost.onPlaybackChanged()
+            }
+        }
+    }
+
     /**
      * Binds playback to a Listen Together party, when there is one.
      *
@@ -842,6 +1014,9 @@ class PlaybackService : MediaLibraryService() {
             } else {
                 stopLyricsTicker()
             }
+            if (!crossControlPlayback.active && !crossControlPlayback.syncingFromRemote) {
+                AndroidConnectHost.onPlaybackChanged()
+            }
         }
 
         /**
@@ -860,20 +1035,23 @@ class PlaybackService : MediaLibraryService() {
             // speaker — an internal path, since the session player's door
             // already sends a listener's play to the receiver. The phone goes
             // quiet again and the receiver is asked instead.
-            if (playWhenReady) player?.let(castPlayback::onLocalStartedPlaying)
+            if (playWhenReady) {
+                player?.let(castPlayback::onLocalStartedPlaying)
+                player?.let(crossControlPlayback::onLocalStartedPlaying)
+            }
             publishWidgetState(playing = playWhenReady)
             // The only place the *reason* can be read. A party has to tell a
             // pause the listener asked for from one another app imposed, and
             // [Player] does not keep the answer around to be asked later.
             partySync?.onPlayWhenReadyChanged(playWhenReady, reason)
+            if (!crossControlPlayback.active && !crossControlPlayback.syncingFromRemote) {
+                AndroidConnectHost.onPlaybackChanged()
+            }
         }
 
         /**
-         * A seek is the one change to a playing track that no other callback
-         * reports, and the only one Discord cannot work out for itself: its bar
-         * is drawn from two absolute instants, so moving the playhead without
-         * sending new ones leaves the profile counting down from where the
-         * listener no longer is.
+         * A seek is a change to a playing track that no other callback reports,
+         * so it must be forwarded to listeners/observers explicitly.
          */
         override fun onPositionDiscontinuity(
             oldPosition: Player.PositionInfo,
@@ -883,6 +1061,9 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 updateLyricSubtitle()
+                if (!crossControlPlayback.active && !crossControlPlayback.syncingFromRemote) {
+                    AndroidConnectHost.onPlaybackChanged()
+                }
             }
         }
 
@@ -911,6 +1092,13 @@ class PlaybackService : MediaLibraryService() {
             // current — or it is the one that moved, and this is the phone
             // catching up, which [CastPlayback] tells apart by track.
             castPlayback.onLocalTransition(mediaItem, reason)
+
+            if (crossControlPlayback.syncingFromRemote || crossControlPlayback.active) {
+                loadLyricsForCurrentTrack()
+                publishWidgetState()
+                refreshCustomLayouts()
+                return
+            }
 
             // No crossfade case to allow for here any more. A blended advance
             // never reaches this callback — the incoming track starts as the
@@ -942,6 +1130,7 @@ class PlaybackService : MediaLibraryService() {
             loadLyricsForCurrentTrack()
             if (exoPlayer.isPlaying) startLyricsTicker()
             refreshCustomLayouts()
+            AndroidConnectHost.onPlaybackChanged()
         }
 
         /**
@@ -992,12 +1181,18 @@ class PlaybackService : MediaLibraryService() {
                 // still-enabled empty queue another chance here.
                 refreshAutoplayIfQueueEmpty()
             }
+            if (!crossControlPlayback.active && !crossControlPlayback.syncingFromRemote) {
+                AndroidConnectHost.onPlaybackChanged()
+            }
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             val previous = lastRepeatMode
             lastRepeatMode = repeatMode
             castPlayback.onLocalRepeatChanged(repeatMode)
+            if (!crossControlPlayback.active && !crossControlPlayback.syncingFromRemote) {
+                AndroidConnectHost.onPlaybackChanged()
+            }
             // Repeat-one makes the "next" track this one again.
             player?.let { activeLoudness().nextMediaId = nextMediaIdOf(it) }
             // Repeat-all loops the queue as it stands; AutoPlay's tracks are the
@@ -1036,6 +1231,11 @@ class PlaybackService : MediaLibraryService() {
             activeLoudness().nextMediaId = nextMediaIdOf(exoPlayer)
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 castPlayback.onLocalQueueChanged()
+                if (crossControlPlayback.active) {
+                    crossControlPlayback.onLocalQueueEdited()
+                } else if (!crossControlPlayback.syncingFromRemote) {
+                    AndroidConnectHost.onQueueChanged()
+                }
                 saveQueueSnapshot(exoPlayer)
                 refreshCustomLayouts()
                 // Queue edits can remove AutoPlay's whole tail while leaving
@@ -1648,6 +1848,8 @@ class PlaybackService : MediaLibraryService() {
         // whose queue is already restored.
         CastController.ensureStarted(this)
         CastController.attach(castPlayback)
+        AndroidConnectHost.attach(this, connectDelegate)
+        DesktopConnectController.attachBridge(this, crossControlPlayback)
     }
 
     private fun newSessionPlayer(player: Player, crossfade: CrossfadeController) = SessionPlayer(
@@ -1657,6 +1859,7 @@ class PlaybackService : MediaLibraryService() {
         deferPlayToParty = { partySync?.shouldDeferPlay() == true },
         lockedTransport = { playing -> partySync?.onLockedTransport(playing) == true },
         cast = castPlayback,
+        crossControl = crossControlPlayback,
     ) { lastPublishedSubtitle }
 
     /**
@@ -2329,6 +2532,11 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun toggleShuffleFromSession() {
+        if (crossControlPlayback.active) {
+            crossControlPlayback.toggleShuffle()
+            refreshCustomLayouts()
+            return
+        }
         player?.let(QueueShuffle::toggle)
         refreshCustomLayouts()
     }
@@ -2960,10 +3168,9 @@ class PlaybackService : MediaLibraryService() {
         }
 
         // The renderer is still configured for the track that just ended at
-        // this point. Clear its measurements before Discord takes its snapshot
-        // too, otherwise a new lossy track briefly inherits the previous
-        // track's Lossless/Atmos line and that stale network push can win the
-        // race against the decoder's correction.
+        // this point. Clear its measurements before updating track stats so a
+        // new lossy track does not briefly inherit the previous track's
+        // Lossless/Atmos line.
         NerdStats.current.value = null
 
         // "Sleep after this song": the queue moving on by itself is the
@@ -6241,6 +6448,7 @@ class PlaybackService : MediaLibraryService() {
             // would run out its few queued tracks and stop on its own anyway;
             // better to say so now than leave the TV on a casting screen.
             if (castPlayback.active) CastController.disconnect(resumeHere = false)
+            if (crossControlPlayback.active) DesktopConnectController.disconnect(resumeHere = false)
             // Both, or a swipe-away mid-crossfade leaves the outgoing track
             // playing on its own out of a service that is on its way out.
             eachPlayer { it.stop() }
@@ -6255,6 +6463,9 @@ class PlaybackService : MediaLibraryService() {
         // stop, and the next one picks the session up where it was.
         CastController.detach(castPlayback)
         castPlayback.release()
+        DesktopConnectController.detachBridge(crossControlPlayback)
+        AndroidConnectHost.detach(connectDelegate)
+        crossControlPlayback.release()
         closeAudioEffectSession()
         bluetoothTracker.stop()
         audioManager?.unregisterAudioDeviceCallback(outputDeviceCallback)
@@ -6467,8 +6678,10 @@ class PlaybackService : MediaLibraryService() {
         private val lockedTransport: (Boolean) -> Boolean,
         /** What plays on a Cast receiver, whose clock this reports while it is the speaker. */
         private val cast: CastPlayback,
+        /** What plays on Nova Desktop over Cross Control, whose clock this reports while active. */
+        private val crossControl: CrossControlPlayback,
         private val getSubtitle: () -> String?,
-    ) : ForwardingPlayer(player), CastSink {
+    ) : ForwardingPlayer(player), CastSink, CrossControlSink {
 
         // The listeners registered through this wrapper, kept so the receiver's
         // changes can be announced to them. The phone's own player never
@@ -6481,7 +6694,10 @@ class PlaybackService : MediaLibraryService() {
 
         init {
             cast.sink = this
+            crossControl.sink = this
         }
+
+        private val remoteActive: Boolean get() = cast.active || crossControl.active
 
         private companion object {
             val CAST_DEVICE: DeviceInfo = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
@@ -6507,73 +6723,123 @@ class PlaybackService : MediaLibraryService() {
         // clock is stale, so everything that describes playback is the
         // receiver's. The queue, the metadata and the commands stay the
         // phone's.
-        override fun getPlayWhenReady() = if (cast.active) cast.playWhenReady else super.getPlayWhenReady()
+        override fun getPlayWhenReady() = when {
+            cast.active -> cast.playWhenReady
+            crossControl.active -> crossControl.playWhenReady
+            else -> super.getPlayWhenReady()
+        }
 
-        override fun isPlaying() = if (cast.active) cast.isPlaying else super.isPlaying()
+        override fun isPlaying() = when {
+            cast.active -> cast.isPlaying
+            crossControl.active -> crossControl.isPlaying
+            else -> super.isPlaying()
+        }
 
-        override fun getPlaybackState() = if (cast.active) cast.playbackState else super.getPlaybackState()
+        override fun getPlaybackState() = when {
+            cast.active -> cast.playbackState
+            crossControl.active -> crossControl.playbackState
+            else -> super.getPlaybackState()
+        }
 
-        override fun getCurrentPosition() = if (cast.active) cast.positionMs else super.getCurrentPosition()
+        override fun getCurrentPosition() = when {
+            cast.active -> cast.positionMs
+            crossControl.active -> crossControl.positionMs
+            else -> super.getCurrentPosition()
+        }
 
-        override fun getContentPosition() = if (cast.active) cast.positionMs else super.getContentPosition()
+        override fun getContentPosition() = when {
+            cast.active -> cast.positionMs
+            crossControl.active -> crossControl.positionMs
+            else -> super.getContentPosition()
+        }
 
-        override fun getBufferedPosition() = if (cast.active) cast.positionMs else super.getBufferedPosition()
+        override fun getBufferedPosition() = when {
+            cast.active -> cast.positionMs
+            crossControl.active -> crossControl.positionMs
+            else -> super.getBufferedPosition()
+        }
 
-        override fun getContentBufferedPosition() =
-            if (cast.active) cast.positionMs else super.getContentBufferedPosition()
+        override fun getContentBufferedPosition() = when {
+            cast.active -> cast.positionMs
+            crossControl.active -> crossControl.positionMs
+            else -> super.getContentBufferedPosition()
+        }
 
-        override fun getDuration(): Long =
-            if (cast.active && cast.durationMs != C.TIME_UNSET) cast.durationMs else super.getDuration()
+        override fun getDuration(): Long = when {
+            cast.active && cast.durationMs != C.TIME_UNSET -> cast.durationMs
+            crossControl.active && crossControl.durationMs != C.TIME_UNSET -> crossControl.durationMs
+            else -> super.getDuration()
+        }
 
-        override fun getContentDuration(): Long =
-            if (cast.active && cast.durationMs != C.TIME_UNSET) cast.durationMs else super.getContentDuration()
+        override fun getContentDuration(): Long = when {
+            cast.active && cast.durationMs != C.TIME_UNSET -> cast.durationMs
+            crossControl.active && crossControl.durationMs != C.TIME_UNSET -> crossControl.durationMs
+            else -> super.getContentDuration()
+        }
 
         // The receiver is a remote output with a volume of its own, which is
         // what makes the hardware keys move it instead of the phone's.
-        override fun getDeviceInfo(): DeviceInfo = if (cast.active) CAST_DEVICE else super.getDeviceInfo()
+        override fun getDeviceInfo(): DeviceInfo = if (remoteActive) CAST_DEVICE else super.getDeviceInfo()
 
-        override fun getDeviceVolume(): Int = if (cast.active) cast.deviceVolume else super.getDeviceVolume()
+        override fun getDeviceVolume(): Int = when {
+            cast.active -> cast.deviceVolume
+            crossControl.active -> crossControl.deviceVolume
+            else -> super.getDeviceVolume()
+        }
 
-        override fun isDeviceMuted(): Boolean = if (cast.active) false else super.isDeviceMuted()
+        override fun isDeviceMuted(): Boolean = if (remoteActive) false else super.isDeviceMuted()
 
         override fun setDeviceVolume(volume: Int, flags: Int) {
-            if (cast.active) CastController.setVolume(volume / 100f) else super.setDeviceVolume(volume, flags)
+            when {
+                cast.active -> CastController.setVolume(volume / 100f)
+                crossControl.active -> crossControl.setVolume(volume / 100f)
+                else -> super.setDeviceVolume(volume, flags)
+            }
         }
 
         @Suppress("DEPRECATION")
         override fun setDeviceVolume(volume: Int) {
-            if (cast.active) CastController.setVolume(volume / 100f) else super.setDeviceVolume(volume)
+            when {
+                cast.active -> CastController.setVolume(volume / 100f)
+                crossControl.active -> crossControl.setVolume(volume / 100f)
+                else -> super.setDeviceVolume(volume)
+            }
         }
 
         override fun increaseDeviceVolume(flags: Int) {
-            if (cast.active) nudgeReceiverVolume(+VOLUME_STEP) else super.increaseDeviceVolume(flags)
+            if (remoteActive) nudgeReceiverVolume(+VOLUME_STEP) else super.increaseDeviceVolume(flags)
         }
 
         @Suppress("DEPRECATION")
         override fun increaseDeviceVolume() {
-            if (cast.active) nudgeReceiverVolume(+VOLUME_STEP) else super.increaseDeviceVolume()
+            if (remoteActive) nudgeReceiverVolume(+VOLUME_STEP) else super.increaseDeviceVolume()
         }
 
         override fun decreaseDeviceVolume(flags: Int) {
-            if (cast.active) nudgeReceiverVolume(-VOLUME_STEP) else super.decreaseDeviceVolume(flags)
+            if (remoteActive) nudgeReceiverVolume(-VOLUME_STEP) else super.decreaseDeviceVolume(flags)
         }
 
         @Suppress("DEPRECATION")
         override fun decreaseDeviceVolume() {
-            if (cast.active) nudgeReceiverVolume(-VOLUME_STEP) else super.decreaseDeviceVolume()
+            if (remoteActive) nudgeReceiverVolume(-VOLUME_STEP) else super.decreaseDeviceVolume()
         }
 
         override fun setDeviceMuted(muted: Boolean, flags: Int) {
-            if (!cast.active) super.setDeviceMuted(muted, flags)
+            if (!remoteActive) super.setDeviceMuted(muted, flags)
         }
 
         @Suppress("DEPRECATION")
         override fun setDeviceMuted(muted: Boolean) {
-            if (!cast.active) super.setDeviceMuted(muted)
+            if (!remoteActive) super.setDeviceMuted(muted)
         }
 
-        private fun nudgeReceiverVolume(delta: Float) =
-            CastController.setVolume(CastController.volume.value + delta)
+        private fun nudgeReceiverVolume(delta: Float) {
+            if (cast.active) {
+                CastController.setVolume(CastController.volume.value + delta)
+            } else if (crossControl.active) {
+                crossControl.setVolume((crossControl.deviceVolume / 100f) + delta)
+            }
+        }
 
         override fun onRemotePlaybackChanged() {
             val flags = FlagSet.Builder()
@@ -6674,6 +6940,10 @@ class PlaybackService : MediaLibraryService() {
                 cast.play()
                 return
             }
+            if (crossControl.active) {
+                crossControl.play()
+                return
+            }
             super.play()
         }
 
@@ -6682,6 +6952,10 @@ class PlaybackService : MediaLibraryService() {
             onUserIntent()
             if (cast.active) {
                 cast.pause()
+                return
+            }
+            if (crossControl.active) {
+                crossControl.pause()
                 return
             }
             super.pause()
@@ -6693,6 +6967,10 @@ class PlaybackService : MediaLibraryService() {
         override fun stop() {
             if (locked()) { super.stop(); return }
             onUserIntent()
+            if (crossControl.active) {
+                crossControl.pause()
+                return
+            }
             super.stop()
         }
 
@@ -6704,7 +6982,21 @@ class PlaybackService : MediaLibraryService() {
                 if (playWhenReady) cast.play() else cast.pause()
                 return
             }
+            if (crossControl.active) {
+                if (playWhenReady) crossControl.play() else crossControl.pause()
+                return
+            }
             super.setPlayWhenReady(playWhenReady)
+        }
+
+        override fun setRepeatMode(repeatMode: Int) {
+            if (locked()) return
+            onUserIntent()
+            if (crossControl.active) {
+                crossControl.setRepeatMode(repeatMode)
+                return
+            }
+            super.setRepeatMode(repeatMode)
         }
 
         // The playhead belongs to the party while locked: it goes where the
@@ -6717,6 +7009,10 @@ class PlaybackService : MediaLibraryService() {
                 cast.seekTo(positionMs)
                 return
             }
+            if (crossControl.active) {
+                crossControl.seekTo(positionMs)
+                return
+            }
             super.seekTo(positionMs)
         }
 
@@ -6725,6 +7021,10 @@ class PlaybackService : MediaLibraryService() {
             onUserIntent()
             if (cast.active) {
                 cast.seekTo(cast.positionMs - seekBackIncrement)
+                return
+            }
+            if (crossControl.active) {
+                crossControl.seekTo(crossControl.positionMs - seekBackIncrement)
                 return
             }
             super.seekBack()
@@ -6737,6 +7037,10 @@ class PlaybackService : MediaLibraryService() {
                 cast.seekTo(cast.positionMs + seekForwardIncrement)
                 return
             }
+            if (crossControl.active) {
+                crossControl.seekTo(crossControl.positionMs + seekForwardIncrement)
+                return
+            }
             super.seekForward()
         }
 
@@ -6745,6 +7049,10 @@ class PlaybackService : MediaLibraryService() {
             onUserIntent()
             if (cast.active) {
                 castPrevious()
+                return
+            }
+            if (crossControl.active) {
+                crossControl.previous()
                 return
             }
             super.seekToPrevious()
@@ -6757,18 +7065,29 @@ class PlaybackService : MediaLibraryService() {
                 cast.seekTo(0L)
                 return
             }
+            if (crossControl.active) {
+                crossControl.seekTo(0L)
+                return
+            }
             super.seekToDefaultPosition()
         }
 
         override fun seekToDefaultPosition(mediaItemIndex: Int) {
             if (locked()) return
             onUserIntent()
+            if (crossControl.active) {
+                crossControl.jumpTo(mediaItemIndex, 0L)
+                return
+            }
             super.seekToDefaultPosition(mediaItemIndex)
         }
 
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
             if (locked()) return
             onUserIntent()
+            if (crossControl.active && crossControl.handleLocalSetMediaItems(mediaItems, 0, 0L, playWhenReady = true)) {
+                return
+            }
             super.setMediaItems(mediaItems, resetPosition)
         }
 
@@ -6779,6 +7098,9 @@ class PlaybackService : MediaLibraryService() {
         ) {
             if (locked()) return
             onUserIntent()
+            if (crossControl.active && crossControl.handleLocalSetMediaItems(mediaItems, startIndex, startPositionMs, playWhenReady = true)) {
+                return
+            }
             super.setMediaItems(mediaItems, startIndex, startPositionMs)
         }
 
@@ -6862,6 +7184,14 @@ class PlaybackService : MediaLibraryService() {
                 cast.seekTo(positionMs)
                 return
             }
+            if (crossControl.active) {
+                if (mediaItemIndex == wrappedPlayer.currentMediaItemIndex) {
+                    crossControl.seekTo(positionMs)
+                } else {
+                    crossControl.jumpTo(mediaItemIndex, positionMs)
+                }
+                return
+            }
             val skipped = skippedByQueueJump(currentMediaItemIndex, mediaItemIndex)
             if (skipped == null) {
                 wrappedPlayer.seekTo(mediaItemIndex, positionMs)
@@ -6911,6 +7241,10 @@ class PlaybackService : MediaLibraryService() {
                 castPrevious()
                 return
             }
+            if (crossControl.active) {
+                crossControl.previous()
+                return
+            }
             wrappedPlayer.seekToPrevious()
         }
 
@@ -6918,6 +7252,10 @@ class PlaybackService : MediaLibraryService() {
             if (locked()) return
             onUserIntent()
             crossfade.onSkipRequested()
+            if (crossControl.active) {
+                crossControl.next()
+                return
+            }
             wrappedPlayer.seekToNextMediaItem()
         }
 
@@ -6925,6 +7263,10 @@ class PlaybackService : MediaLibraryService() {
             if (locked()) return
             onUserIntent()
             crossfade.onSkipRequested()
+            if (crossControl.active) {
+                crossControl.next()
+                return
+            }
             wrappedPlayer.seekToNext()
         }
     }

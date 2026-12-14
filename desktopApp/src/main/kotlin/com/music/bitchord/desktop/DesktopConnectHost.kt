@@ -1387,7 +1387,13 @@ internal class DesktopConnectServer(
                 n.startsWith("vmnet") ||
                 n.startsWith("cni") ||
                 n.startsWith("flannel") ||
-                n.startsWith("kube")
+                n.startsWith("kube") ||
+                "vmware" in n ||
+                "virtualbox" in n ||
+                "vmnet" in n ||
+                "vboxnet" in n ||
+                "vethernet" in n ||
+                "hyper-v" in n
         }
 
         private fun isTailscaleInterface(iface: NetworkInterface): Boolean {

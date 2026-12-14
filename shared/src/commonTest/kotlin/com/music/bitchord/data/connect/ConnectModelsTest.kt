@@ -51,6 +51,7 @@ class ConnectModelsTest {
         val uri = link.toUriString()
         val parsed = ConnectPairLink.parse(uri)
         assertEquals(link, parsed)
+        assertEquals(link, ConnectPairLink.parse("  \"${uri.replace("bitchord-connect://", "nova-connect://")}\"  "))
 
         assertEquals(
             ConnectPairLink(host = "100.64.0.10", port = 17420),

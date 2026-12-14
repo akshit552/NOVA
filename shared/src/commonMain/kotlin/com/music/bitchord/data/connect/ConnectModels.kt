@@ -458,9 +458,12 @@ data class ConnectPairLink(
         }
 
         fun parse(raw: String): ConnectPairLink? {
-            val trimmed = raw.trim()
+            val trimmed = raw.trim().trim('"', '\'').trim()
             if (trimmed.isEmpty() || trimmed.length > 2048) return null
-            if (trimmed.startsWith("${ConnectProtocol.LINK_SCHEME}://", ignoreCase = true)) {
+            if (
+                trimmed.startsWith("${ConnectProtocol.LINK_SCHEME}://", ignoreCase = true) ||
+                trimmed.startsWith("nova-connect://", ignoreCase = true)
+            ) {
                 val query = trimmed.substringAfter('?', "")
                 if (query.isEmpty()) return null
                 val params = query.split('&').mapNotNull { part ->

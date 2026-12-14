@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="d_app_icon">Ikon aplikasi</string>
     <string name="d_app_icon_subtitle">Ubah ikon jendela dan baki sistem langsung. Pilihan tersimpan terpisah dari tema aplikasi.</string>
@@ -9,14 +9,14 @@
     <string name="d_about_artist">Tentang artis</string>
     <string name="d_account">Akun</string>
     <string name="d_addon_url">URL addon</string>
-    <string name="d_an_addon_server">Sebuah server addon — Nova bertanya lewat HTTP biasa dan tidak menjalankan kodenya. Indeks modul yang kompatibel juga bisa dan disimpan dengan cara yang sama.</string>
+    <string name="d_an_addon_server">Sebuah server addon â€” Nova bertanya lewat HTTP biasa dan tidak menjalankan kodenya. Indeks modul yang kompatibel juga bisa dan disimpan dengan cara yang sama.</string>
     <string name="d_animated_canvas">Kanvas animasi</string>
     <string name="d_artists_songs_albums_playlists">Artis, lagu, album, playlist</string>
     <string name="d_autoplay_wont_suggest_a_song_already_played_or_suggested">AutoPlay tidak akan menyarankan lagu yang sudah diputar atau disarankan pada sesi ini</string>
     <string name="d_available_offline">Tersedia offline</string>
     <string name="d_back_to_explore">Kembali ke Jelajahi</string>
     <string name="d_bitchord_is_free_software_and_so_is_everything_it_is_bui">Nova adalah perangkat lunak bebas, begitu pula semua yang menjadi fondasinya.</string>
-    <string name="d_bitchord_youtube_music_session">Nova — sesi YouTube Music</string>
+    <string name="d_bitchord_youtube_music_session">Nova â€” sesi YouTube Music</string>
     <string name="d_blur_unfocused_lyrics">Buramkan lirik yang tidak difokuskan</string>
     <string name="d_choose_something_to_play">Pilih sesuatu untuk diputar</string>
     <string name="d_close_player">Tutup pemutar</string>
@@ -24,7 +24,6 @@
     <string name="d_closing_the_window_leaves_bitchord_in_the_tray_instead_o">Menutup jendela membuat Nova tetap di baki, bukan keluar</string>
     <string name="d_continue_playing">Lanjutkan mendengarkan</string>
     <string name="d_custom_module">Modul kustom</string>
-    <string name="d_discord_rich_presence_last_fm_and_listenbrainz">Rich Presence Discord, Last.fm, dan ListenBrainz</string>
     <string name="d_dont_repeat_songs_in_current_session">Jangan ulangi lagu pada sesi ini</string>
     <string name="d_downloaded_songs_will_appear_here">Lagu yang diunduh akan muncul di sini.</string>
     <string name="d_end_of_this_track">Akhir trek ini</string>
@@ -36,9 +35,9 @@
     <string name="d_keep_the_music_going_with_similar_songs">Lanjutkan musik dengan lagu serupa</string>
     <string name="d_keeps_the_spotlight_on_the_current_line">Menjaga sorotan pada baris saat ini</string>
     <string name="d_listening_shape">Pola mendengarkan</string>
-    <string name="d_looking_for_browsers">Mencari peramban…</string>
+    <string name="d_looking_for_browsers">Mencari perambanâ€¦</string>
     <string name="d_lyrics_aren_t_available_for_this_song">Lirik tidak tersedia untuk lagu ini</string>
-    <string name="d_lyrics_available_click_to_view">Lirik tersedia • Klik untuk melihat</string>
+    <string name="d_lyrics_available_click_to_view">Lirik tersedia â€¢ Klik untuk melihat</string>
     <string name="d_lyrics_unavailable">Lirik tidak tersedia</string>
     <string name="d_mix_the_order_of_the_current_queue">Acak urutan antrean saat ini</string>
     <string name="d_module_source">Sumber modul</string>

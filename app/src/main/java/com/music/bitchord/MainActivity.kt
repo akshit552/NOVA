@@ -86,6 +86,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -121,9 +122,14 @@ import com.music.bitchord.auth.WebSessionMode
 import com.music.bitchord.auth.YtMusicLoginScreen
 import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.LocalMediaRepository
+import com.music.bitchord.data.connect.ConnectPairDeepLink
 import com.music.bitchord.data.listentogether.JamInviteLink
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.listentogether.partyQueueIndexOf
+import com.music.bitchord.ui.screens.CrossControlPairApprovalDialog
+import com.music.bitchord.ui.screens.CrossControlSettingsScreen
+import com.music.bitchord.ui.player.AndroidPlayerHost
+import com.music.bitchord.ui.player.PlayerPlatform
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.innertube.InnertubeParser
@@ -434,6 +440,7 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
+        ConnectPairDeepLink.consume(intent)
         MusicLink.consume(intent)
     }
 }
@@ -552,6 +559,7 @@ private fun BitChordApp(
     var showAccountScrobbling by rememberSaveable { mutableStateOf(false) }
     var showSources by rememberSaveable { mutableStateOf(false) }
     var showListenTogether by rememberSaveable { mutableStateOf(false) }
+    var showCrossControl by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showSettings) {
         if (!showSettings) {
@@ -710,6 +718,37 @@ private fun BitChordApp(
     val searchSource by viewModel.searchSource.collectAsStateWithLifecycle()
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val androidPlayerHost = remember { PlayerPlatform.host as? AndroidPlayerHost }
+    DisposableEffect(androidPlayerHost) {
+        androidPlayerHost?.onOpenCrossControlSettings = {
+            dismissPlayer()
+            showAccountScrobbling = false
+            showSources = false
+            showListenTogether = false
+            showEqualizer = false
+            showSettings = true
+            settingsSubScreen = "cross_control"
+            showCrossControl = true
+        }
+        onDispose {
+            if (androidPlayerHost?.onOpenCrossControlSettings != null) {
+                androidPlayerHost.onOpenCrossControlSettings = null
+            }
+        }
+    }
+    val incomingConnectPair by ConnectPairDeepLink.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(incomingConnectPair) {
+        if (incomingConnectPair != null) {
+            dismissPlayer()
+            showAccountScrobbling = false
+            showSources = false
+            showListenTogether = false
+            showEqualizer = false
+            showSettings = true
+            settingsSubScreen = "cross_control"
+            showCrossControl = true
+        }
+    }
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
     var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
     var activeJamInviteServer by rememberSaveable { mutableStateOf<String?>(null) }
@@ -2376,6 +2415,7 @@ private fun BitChordApp(
                 showAccountScrobbling = false
                 showSources = false
                 showListenTogether = false
+                showCrossControl = false
                 showEqualizer = false
                 showReplay = false
                 settingsSubScreen = null
@@ -2463,7 +2503,7 @@ private fun BitChordApp(
         }
         BackHandler(
             enabled = detail != null && !showSettings && !showAccountScrobbling && !showSources && !showListenTogether &&
-                !showEqualizer && !showReplay,
+                !showCrossControl && !showEqualizer && !showReplay,
         ) { viewModel.closeDetail() }
         BackHandler(enabled = selectedMoodGenre != null && detail == null && !showSettings && !showReplay) {
             viewModel.closeMoodGenre()
@@ -2483,6 +2523,10 @@ private fun BitChordApp(
             showListenTogether = false
             if (settingsSubScreen == "listen_together") settingsSubScreen = null
         }
+        BackHandler(enabled = showCrossControl) {
+            showCrossControl = false
+            if (settingsSubScreen == "cross_control") settingsSubScreen = null
+        }
         BackHandler(enabled = showEqualizer) {
             showEqualizer = false
             if (settingsSubScreen == "equalizer") settingsSubScreen = null
@@ -2490,10 +2534,10 @@ private fun BitChordApp(
         // One back step out of Settings, or out of any tab but Home, lands on
         // Home rather than exiting — only Home itself hands back to the system,
         // which is what actually closes/minimizes the app.
-        BackHandler(enabled = showSettings && selectedSettingsCategory != null && !showSpotify && !showAccountScrobbling && !showSources && !showListenTogether && !showEqualizer && !showReplay) {
+        BackHandler(enabled = showSettings && selectedSettingsCategory != null && !showSpotify && !showAccountScrobbling && !showSources && !showListenTogether && !showCrossControl && !showEqualizer && !showReplay) {
             selectedSettingsCategory = null
         }
-        BackHandler(enabled = showSettings && selectedSettingsCategory == null && !showSpotify && !showAccountScrobbling && !showSources && !showListenTogether && !showEqualizer && !showReplay) {
+        BackHandler(enabled = showSettings && selectedSettingsCategory == null && !showSpotify && !showAccountScrobbling && !showSources && !showListenTogether && !showCrossControl && !showEqualizer && !showReplay) {
             showSettings = false
             // Only when Settings was the whole of what was on screen. Opened
             // over Replay or over a release page, closing it reveals that again
@@ -2502,7 +2546,7 @@ private fun BitChordApp(
         }
         BackHandler(
             enabled = detail == null && !showSettings && !showAccountScrobbling && !showSpotify &&
-                !showSources && !showListenTogether && !showEqualizer && !showReplay && selectedMoodGenre == null &&
+                !showSources && !showListenTogether && !showCrossControl && !showEqualizer && !showReplay && selectedMoodGenre == null &&
                 selectedTab != TAB_HOME,
         ) {
             selectedTab = TAB_HOME
@@ -2544,6 +2588,7 @@ private fun BitChordApp(
                         showAccountScrobbling -> "account_scrobbling"
                         showSources -> "sources"
                         showListenTogether -> "listen_together"
+                        showCrossControl -> "cross_control"
                         showEqualizer -> "equalizer"
                         // Above Replay, not below it. The top bar's account
                         // button sets `showSettings` from every page including
@@ -2753,6 +2798,8 @@ private fun BitChordApp(
                             contentPadding = listPadding,
                             onEditServer = { editingPartyServer = true },
                         )
+                    } else if (key == "cross_control") {
+                        CrossControlSettingsScreen(contentPadding = listPadding)
                     } else if (key == "equalizer") {
                         EqualizerScreen(contentPadding = listPadding)
                     } else if (key == "settings") {
@@ -2787,6 +2834,10 @@ private fun BitChordApp(
                             onListenTogether = {
                                 settingsSubScreen = "listen_together"
                                 showListenTogether = true
+                            },
+                            onCrossControl = {
+                                settingsSubScreen = "cross_control"
+                                showCrossControl = true
                             },
                             onAppLanguage = { showAppLanguage = true },
                             contentPadding = listPadding,
@@ -3266,7 +3317,7 @@ private fun BitChordApp(
                 // Composed ahead of the top bar, inside the page's own Box: out at
                 // the root they were drawn over the bar and swallowed its taps, so
                 // these pages had no status-bar scrim, title or back button, and
-                // Discord (pushed over Account) was covered by the page it opened
+                // Spotify (pushed over Account) was covered by the page it opened
                 // from — hence skipped while it is up.
                 when (settingsSubScreen.takeUnless { showSpotify }) {
                     "account_scrobbling" -> {
@@ -3332,6 +3383,14 @@ private fun BitChordApp(
                             )
                         }
                     }
+                    "cross_control" -> {
+                        Surface(
+                            modifier = Modifier.fillMaxSize(),
+                            color = MaterialTheme.colorScheme.background,
+                        ) {
+                            CrossControlSettingsScreen(contentPadding = listPadding)
+                        }
+                    }
                     "equalizer" -> {
                         Surface(
                             modifier = Modifier.fillMaxSize(),
@@ -3385,7 +3444,7 @@ private fun BitChordApp(
                         detail.type == BrowseType.PLAYLIST ||
                         detail.type == BrowseType.ARTIST) &&
                     !isLocalDetail && !showHistory && !showSettings &&
-                    !showAccountScrobbling && !showSources && !showListenTogether && !showEqualizer && !showReplay
+                    !showAccountScrobbling && !showSources && !showListenTogether && !showCrossControl && !showEqualizer && !showReplay
                 val chromePageColor = if (isDetailVisible) {
                     detailPalette.background
                 } else {
@@ -3429,6 +3488,7 @@ private fun BitChordApp(
                         showAccountScrobbling -> stringResource(R.string.account_scrobbling)
                         showSources -> stringResource(R.string.sources)
                         showListenTogether -> stringResource(R.string.listen_together)
+                        showCrossControl -> stringResource(R.string.cross_control_settings)
                         showEqualizer -> stringResource(R.string.equalizer)
                         showSettings && selectedSettingsCategory != null -> stringResource(selectedSettingsCategory!!.titleRes)
                         showSettings -> stringResource(R.string.settings)
@@ -3450,7 +3510,7 @@ private fun BitChordApp(
                     // the field takes that space — so its bar title is always up.
                     scrolled = when {
                         showSettings || showAccountScrobbling || showSources || showListenTogether ||
-                            showEqualizer ||
+                            showCrossControl || showEqualizer ||
                             showHistory ||
                             (libraryShowAll != null && detail == null) ||
                             (detail != null && detailActiveShelf != null) ||
@@ -3479,6 +3539,10 @@ private fun BitChordApp(
                             showListenTogether = false
                             if (settingsSubScreen == "listen_together") settingsSubScreen = null
                         })
+                        showCrossControl -> ({
+                            showCrossControl = false
+                            if (settingsSubScreen == "cross_control") settingsSubScreen = null
+                        })
                         showEqualizer -> ({
                             showEqualizer = false
                             if (settingsSubScreen == "equalizer") settingsSubScreen = null
@@ -3497,7 +3561,7 @@ private fun BitChordApp(
                     accessory = if (
                         selectedTab == TAB_SEARCH && detail == null && selectedMoodGenre == null &&
                         libraryShowAll == null && !showSettings && !showAccountScrobbling &&
-                        !showSources && !showListenTogether && !showEqualizer &&
+                        !showSources && !showListenTogether && !showCrossControl && !showEqualizer &&
                         !showHistory && !showReplay
                     ) {
                         {
@@ -3589,7 +3653,7 @@ private fun BitChordApp(
                         }
                         // Only worth surfacing where there's room for it and it won't
                         // be mistaken for a per-page action — Home, at rest.
-                        if (!showSettings && !showAccountScrobbling && !showSources && !showListenTogether && !showEqualizer &&
+                        if (!showSettings && !showAccountScrobbling && !showSources && !showListenTogether && !showCrossControl && !showEqualizer &&
                             detail == null && selectedTab == TAB_HOME
                         ) {
                             updateNotice?.let { update ->
@@ -3748,6 +3812,7 @@ private fun BitChordApp(
                     showAccountScrobbling = false
                     showSources = false
                     showListenTogether = false
+                    showCrossControl = false
                     showEqualizer = false
                     showReplay = false
                     settingsSubScreen = null
@@ -5131,6 +5196,8 @@ private fun BitChordApp(
                 onDismiss = { confirmJioSaavn = false },
             )
         }
+
+        CrossControlPairApprovalDialog()
 
     }
 }
